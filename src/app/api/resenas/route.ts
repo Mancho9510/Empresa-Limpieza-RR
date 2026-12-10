@@ -21,9 +21,9 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('calificaciones')
-      .select('id, telefono, estrellas, comentario, created_at')
+      .select('id, telefono, estrellas, comentario, fecha')
       .eq('aprobado', true)
-      .order('created_at', { ascending: false })
+      .order('fecha', { ascending: false })
       .limit(20)
 
     if (error) throw error

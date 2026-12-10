@@ -11,7 +11,7 @@ import type { ProductoAPI, CalificacionAPI } from '@/lib/store/api-client'
 export const revalidate = 60
 
 const PUBLIC_PRODUCT_COLUMNS =
-  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock, created_at, updated_at'
+  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock'
 
 /**
  * Página principal de la tienda — Server Component.
@@ -31,10 +31,10 @@ export default async function HomePage() {
         .order('nombre', { ascending: true }),
       supabase
         .from('calificaciones')
-        .select('id, telefono, estrellas, comentario, created_at')
+        .select('id, telefono, estrellas, comentario, fecha')
         .eq('aprobado', true)
         .gte('estrellas', 4)
-        .order('created_at', { ascending: false })
+        .order('fecha', { ascending: false })
         .limit(12),
     ])
 

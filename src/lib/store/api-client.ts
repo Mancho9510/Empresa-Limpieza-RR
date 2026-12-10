@@ -156,8 +156,8 @@ export interface ProductoAPI {
   imagen2: string
   imagen3: string
   stock: number | null
-  created_at: string
-  updated_at: string
+  created_at?: string
+  updated_at?: string
 }
 
 export interface PedidoAPI {
@@ -191,7 +191,8 @@ export interface CalificacionAPI {
   telefono: string
   estrellas: number
   comentario: string
-  created_at: string
+  fecha?: string
+  created_at?: string
 }
 
 export interface DashboardAPI {

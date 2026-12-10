@@ -13,7 +13,7 @@ import { redis } from '@/lib/redis'
 const BUCKET = 'productos'
 
 export const PUBLIC_PRODUCT_COLUMNS =
-  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock, created_at, updated_at'
+  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock'
 
 const CACHE_KEY_PUBLIC = 'catalogo_productos_public'
 const CACHE_KEY_ADMIN = 'catalogo_productos_admin'
