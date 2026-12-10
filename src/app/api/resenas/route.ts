@@ -4,15 +4,16 @@ import { NextRequest } from 'next/server'
 import { redis } from '@/lib/redis'
 import { Ratelimit } from '@upstash/ratelimit'
 
-// Rate limit: máx 3 reseñas por IP por hora (protección anti-spam)
-const reviewLimit = redis ? new Ratelimit({
-  redis: redis as any,
-  limiter: Ratelimit.slidingWindow(3, '1 h'),
-}) : null
+const reviewLimit = redis
+  ? new Ratelimit({
+      redis: redis,
+      limiter: Ratelimit.slidingWindow(3, '1 h'),
+    })
+  : null
 
 /**
  * GET /api/resenas
- * Público: obtener las últimas reseñas.
+ * Público: obtener las últimas reseñas aprobadas.
  */
 export async function GET() {
   try {
@@ -20,13 +21,13 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('calificaciones')
-      .select('*')
+      .select('id, telefono, estrellas, comentario, created_at')
+      .eq('aprobado', true)
       .order('created_at', { ascending: false })
       .limit(20)
 
     if (error) throw error
 
-    // Calcular promedio
     const total = data?.length || 0
     const sum = data?.reduce((acc, r) => acc + r.estrellas, 0) || 0
     const avg = total > 0 ? (sum / total).toFixed(1) : '0'
@@ -51,15 +52,18 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    // Rate limit anti-spam: máx 3 reseñas/hora por IP
     if (reviewLimit) {
-      const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1'
-      const { success } = await reviewLimit.limit(`review_${ip}`)
-      if (!success) {
-        return Response.json(
-          { ok: false, error: 'Has enviado demasiadas reseñas. Intenta más tarde.' },
-          { status: 429 }
-        )
+      try {
+        const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1'
+        const { success } = await reviewLimit.limit(`review_${ip}`)
+        if (!success) {
+          return Response.json(
+            { ok: false, error: 'Has enviado demasiadas reseñas. Intenta más tarde.' },
+            { status: 429 }
+          )
+        }
+      } catch {
+        // Fail-open if Redis unavailable
       }
     }
 
@@ -71,10 +75,7 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = await createServerSupabaseClient()
-
-    const { error } = await supabase
-      .from('calificaciones')
-      .insert(parsed.data)
+    const { error } = await supabase.from('calificaciones').insert(parsed.data)
 
     if (error) throw error
 

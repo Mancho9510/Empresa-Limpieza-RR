@@ -1,62 +1,57 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createPublicSupabaseClient } from '@/lib/supabase/server'
+import { SITE_URL } from '@/lib/config/brand'
 import Hero from '@/components/store/Hero'
 import Benefits from '@/components/store/Benefits'
 import ProductGrid from '@/components/store/ProductGrid'
 import Reviews from '@/components/store/Reviews'
 import Contact from '@/components/store/Contact'
 import Script from 'next/script'
+import type { ProductoAPI, CalificacionAPI } from '@/lib/store/api-client'
+
+export const revalidate = 60
+
+const PUBLIC_PRODUCT_COLUMNS =
+  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock, created_at, updated_at'
 
 /**
  * Página principal de la tienda — Server Component.
- * El carrusel de "destacados" ahora vive en Hero (columna derecha).
- * El Checkout es un modal global gestionado por ClientShell.
  */
 export default async function HomePage() {
-  let productos = []
-  let resenas = []
+  let productos: ProductoAPI[] = []
+  let resenas: CalificacionAPI[] = []
 
   try {
-    const supabase = await createServerSupabaseClient()
+    const supabase = createPublicSupabaseClient()
 
-    const { data: dataP } = await supabase
-      .from('productos')
-      .select('*')
-      .order('destacado', { ascending: false })
-      .order('nombre', { ascending: true })
-    productos = dataP || []
+    const [{ data: dataP }, { data: dataR }] = await Promise.all([
+      supabase
+        .from('productos')
+        .select(PUBLIC_PRODUCT_COLUMNS)
+        .order('destacado', { ascending: false })
+        .order('nombre', { ascending: true }),
+      supabase
+        .from('calificaciones')
+        .select('id, telefono, estrellas, comentario, created_at')
+        .eq('aprobado', true)
+        .gte('estrellas', 4)
+        .order('created_at', { ascending: false })
+        .limit(12),
+    ])
 
-    const { data: dataR } = await supabase
-      .from('calificaciones')
-      .select('*')
-      .eq('aprobado', true)
-      .gte('estrellas', 4)
-      .order('created_at', { ascending: false })
-      .limit(12)
-    resenas = dataR || []
-
+    productos = (dataP as ProductoAPI[]) || []
+    resenas = (dataR as CalificacionAPI[]) || []
   } catch (err) {
     console.error('Error fetching home data:', err)
   }
 
   return (
     <>
-      {/* Hero con carrusel de productos (columna derecha) */}
       <Hero productos={productos} />
-
-      {/* Beneficios */}
       <Benefits />
-
-      {/* Catálogo completo */}
       <ProductGrid productos={productos} />
-
-      {/* Reseñas (con fallback estático) */}
       <Reviews resenas={resenas} />
-
-      {/* Contacto */}
       <Contact />
 
-      {/* Schema.org JSON-LD para Google (SEO Avanzado) */}
-      {/* Schema.org JSON-LD para Google (SEO Avanzado) */}
       <Script
         id="producto-schema"
         type="application/ld+json"
@@ -68,16 +63,19 @@ export default async function HomePage() {
               '@type': 'Product',
               name: p.nombre,
               description: p.descripcion,
-              image: p.imagen,
+              image: p.imagen || undefined,
               offers: {
                 '@type': 'Offer',
                 price: p.precio,
                 priceCurrency: 'COP',
-                availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-                url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://limpiezarr.vercel.app'}/#producto-${p.id}`
-              }
+                availability:
+                  p.stock !== null && p.stock <= 0
+                    ? 'https://schema.org/OutOfStock'
+                    : 'https://schema.org/InStock',
+                url: `${SITE_URL}/#producto-${p.id}`,
+              },
             }))
-          )
+          ),
         }}
       />
     </>

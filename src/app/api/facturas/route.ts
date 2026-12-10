@@ -15,11 +15,10 @@ export async function POST(request: NextRequest) {
 
     const supabase = createAdminClient()
 
-    // 1. Asegurar que el bucket "facturas" exista (no fallar si ya existe)
     try {
-       await supabase.storage.createBucket('facturas', { public: true })
-    } catch (e) {
-       // Ignorar si ya existe
+      await supabase.storage.createBucket('facturas', { public: true })
+    } catch {
+      // Ignorar si ya existe
     }
 
     // 2. Subir PDF

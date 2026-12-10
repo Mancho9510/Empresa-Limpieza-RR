@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
 
 type Theme = 'light' | 'dark'
 
@@ -18,32 +18,37 @@ export function useTheme() {
   return useContext(ThemeContext)
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('light')
-  const [mounted, setMounted] = useState(false)
+function subscribeTheme(callback: () => void) {
+  const onChange = () => callback()
+  window.addEventListener('lrr-theme-change', onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener('lrr-theme-change', onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
 
-  useEffect(() => {
-    const saved = localStorage.getItem('lrr-theme') as Theme | null
-    const preferred = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    setTheme(preferred)
-    document.documentElement.setAttribute('data-theme', preferred)
-    setMounted(true)
-  }, [])
+function getThemeSnapshot(): Theme {
+  if (typeof document === 'undefined') return 'light'
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+}
+
+function getServerThemeSnapshot(): Theme {
+  return 'light'
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot)
 
   const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light'
-    setTheme(next)
-    localStorage.setItem('lrr-theme', next)
+    const next: Theme = theme === 'light' ? 'dark' : 'light'
     document.documentElement.setAttribute('data-theme', next)
-  }
-
-  // Prevent flash of wrong theme
-  if (!mounted) {
-    return (
-      <div style={{ visibility: 'hidden' }}>
-        {children}
-      </div>
-    )
+    try {
+      localStorage.setItem('lrr-theme', next)
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event('lrr-theme-change'))
   }
 
   return (

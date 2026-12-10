@@ -1,7 +1,8 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
 import ClientShell from '@/components/ClientShell'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { BRAND_NAME, SITE_URL } from '@/lib/config/brand'
 import './globals.css'
 
 const display = Bricolage_Grotesque({
@@ -16,13 +17,23 @@ const body = Plus_Jakarta_Sans({
   display: 'swap',
 })
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#0D9488' },
+    { media: '(prefers-color-scheme: dark)', color: '#080D0C' },
+  ],
+}
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Limpieza RR — Productos de Limpieza Premium',
-    template: '%s | Limpieza RR',
+    default: `${BRAND_NAME} — Productos de Limpieza Premium`,
+    template: `%s | ${BRAND_NAME}`,
   },
   description:
-    'Productos de limpieza premium para tu hogar. Desengrasantes, multiusos, ambientadores y más. Entregas en Bogotá. ⭐ +500 clientes satisfechos.',
+    'Productos de limpieza premium para tu hogar. Desengrasantes, multiusos, ambientadores y más. Entregas en Bogotá. Más de 500 clientes satisfechos.',
   keywords: [
     'productos de limpieza',
     'limpieza premium',
@@ -34,7 +45,8 @@ export const metadata: Metadata = {
     'envío domicilio',
     'productos aseo Bogotá',
   ],
-  authors: [{ name: 'Limpieza RR' }],
+  authors: [{ name: BRAND_NAME }],
+  manifest: '/manifest.json',
   icons: {
     icon: [
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -46,13 +58,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'es_CO',
-    siteName: 'Limpieza RR',
-    title: 'Limpieza RR — Productos de Limpieza Premium',
+    siteName: BRAND_NAME,
+    title: `${BRAND_NAME} — Productos de Limpieza Premium`,
     description: 'Calidad, frescura y resultados garantizados. Entregas en toda Bogotá.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Limpieza RR — Premium',
+    title: `${BRAND_NAME} — Premium`,
     description: 'Productos de limpieza premium para tu hogar.',
   },
   robots: {
@@ -67,14 +79,13 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      {/* Anti-flash script for dark mode */}
+    <html lang="es" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const t = localStorage.getItem('lrr-theme') ||
+                var t = localStorage.getItem('lrr-theme') ||
                   (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
                 document.documentElement.setAttribute('data-theme', t);
               } catch(e) {}
@@ -82,7 +93,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${display.variable} ${body.variable}`}>
+      <body>
         <ClientShell>{children}</ClientShell>
         <SpeedInsights />
       </body>

@@ -1,57 +1,78 @@
-import { useState, useEffect } from 'react'
+'use client'
+
+import { useState } from 'react'
+import Image from 'next/image'
+import { Package, Upload, Trash2, Save } from 'lucide-react'
 import { uploadImagenProducto, type ProductoAPI } from '@/lib/store/api-client'
+import {
+  LrrButton,
+  LrrModal,
+  LrrConfirmModal,
+  LrrTextInput,
+  LrrTextArea,
+  LrrNumberInput,
+  LrrSwitch,
+  useToast,
+} from '@/components/ui'
 import styles from './inventario.module.css'
 
 interface ProductoModalProps {
   isOpen: boolean
   onClose: () => void
-  onSave: (data: any) => Promise<void>
+  onSave: (data: Record<string, unknown>) => Promise<void>
   onDelete?: (id: string) => Promise<void>
   producto?: ProductoAPI | null
   role: string
 }
 
-export default function ProductoModal({ isOpen, onClose, onSave, onDelete, producto, role }: ProductoModalProps) {
-  const isSuperAdmin = role === 'superadmin'
-  const isEditing = !!producto
+export default function ProductoModal(props: ProductoModalProps) {
+  if (!props.isOpen) return null
+  return <ProductoModalInner key={props.producto?.id ?? 'new'} {...props} />
+}
 
-  const [formData, setFormData] = useState({
-    nombre: '',
-    tamano: '',
-    categoria: '',
-    emoji: '',
-    descripcion: '',
-    precio: 0,
-    costo: 0,
-    stock: 0 as number | null,
-    imagen: '',
-  })
+function ProductoModalInner({
+  isOpen,
+  onClose,
+  onSave,
+  onDelete,
+  producto,
+  role,
+}: ProductoModalProps) {
+  const isSuperAdmin = role === 'superadmin'
+  const isEditing = Boolean(producto)
+  const { toast } = useToast()
+
+  const [formData, setFormData] = useState(() =>
+    producto
+      ? {
+          nombre: producto.nombre || '',
+          tamano: producto.tamano || '',
+          categoria: producto.categoria || '',
+          emoji: producto.emoji || '',
+          descripcion: producto.descripcion || '',
+          precio: producto.precio || 0,
+          costo: producto.costo || 0,
+          stock: producto.stock !== null ? producto.stock : null,
+          imagen: producto.imagen || '',
+          destacado: Boolean(producto.destacado),
+        }
+      : {
+          nombre: '',
+          tamano: '',
+          categoria: '',
+          emoji: '',
+          descripcion: '',
+          precio: 0,
+          costo: 0,
+          stock: 0 as number | null,
+          imagen: '',
+          destacado: false,
+        }
+  )
 
   const [loading, setLoading] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
-
-  useEffect(() => {
-    if (producto) {
-      setFormData({
-        nombre: producto.nombre || '',
-        tamano: producto.tamano || '',
-        categoria: producto.categoria || '',
-        emoji: producto.emoji || '',
-        descripcion: producto.descripcion || '',
-        precio: producto.precio || 0,
-        costo: producto.costo || 0,
-        stock: producto.stock !== null ? producto.stock : null,
-        imagen: producto.imagen || '',
-      })
-    } else {
-      setFormData({
-        nombre: '', tamano: '', categoria: '', emoji: '', descripcion: '',
-        precio: 0, costo: 0, stock: 0, imagen: ''
-      })
-    }
-  }, [producto, isOpen])
-
-  if (!isOpen) return null
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -61,12 +82,13 @@ export default function ProductoModal({ isOpen, onClose, onSave, onDelete, produ
     try {
       const res = await uploadImagenProducto(file, '1')
       if (res.ok && res.url) {
-        setFormData(prev => ({ ...prev, imagen: res.url }))
+        setFormData((prev) => ({ ...prev, imagen: res.url }))
+        toast('Imagen subida correctamente', 'success')
       } else {
-        alert('Error al subir la imagen')
+        toast('Error al subir la imagen', 'error')
       }
-    } catch (err: any) {
-      alert(err.message || 'Error de red')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Error de red', 'error')
     }
     setUploadingImage(false)
   }
@@ -75,9 +97,7 @@ export default function ProductoModal({ isOpen, onClose, onSave, onDelete, produ
     e.preventDefault()
     setLoading(true)
 
-    // Solo el superadmin puede enviar precio y costo modificados
-    // Si no es superadmin, no enviamos esos campos en la actualización
-    const submitData: any = { ...formData }
+    const submitData: Record<string, unknown> = { ...formData }
     if (!isSuperAdmin && isEditing) {
       delete submitData.precio
       delete submitData.costo
@@ -87,105 +107,149 @@ export default function ProductoModal({ isOpen, onClose, onSave, onDelete, produ
       await onSave(submitData)
       onClose()
     } catch {
-      // Error handled in parent
+      // Handled in parent
     }
     setLoading(false)
   }
 
   return (
-    <div className={styles.modalBackdrop}>
-      <div className={styles.modal}>
-        <div className={styles.modalHeader}>
-          <h2>{isEditing ? 'Editar Producto' : 'Nuevo Producto'}</h2>
-          <button className={styles.closeBtn} onClick={onClose}>×</button>
-        </div>
+    <>
+      <LrrModal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={isEditing ? 'Editar Producto' : 'Nuevo Producto'}
+        subtitle="Configura los datos comerciales y existencias del catálogo"
+        icon={<Package size={18} />}
+        maxWidth="620px"
+        footer={
+          <>
+            {isEditing && onDelete && isSuperAdmin && producto && (
+              <LrrButton
+                variant="danger"
+                size="sm"
+                leftIcon={<Trash2 size={15} />}
+                onClick={() => setConfirmDeleteOpen(true)}
+                style={{ marginRight: 'auto' }}
+              >
+                Eliminar
+              </LrrButton>
+            )}
+            <LrrButton variant="secondary" size="sm" onClick={onClose}>
+              Cancelar
+            </LrrButton>
+            <LrrButton
+              type="submit"
+              form="producto-modal-form"
+              size="sm"
+              loading={loading}
+              disabled={uploadingImage}
+              leftIcon={<Save size={15} />}
+            >
+              Guardar Producto
+            </LrrButton>
+          </>
+        }
+      >
+        <form id="producto-modal-form" onSubmit={handleSubmit}>
+          <div className={styles.formGrid} style={{ marginBottom: 0 }}>
+            <LrrTextInput
+              label="Nombre *"
+              required
+              value={formData.nombre}
+              onChange={(v) => setFormData({ ...formData, nombre: v })}
+            />
+            <LrrTextInput
+              label="Categoría"
+              value={formData.categoria}
+              onChange={(v) => setFormData({ ...formData, categoria: v })}
+            />
+            <LrrTextInput
+              label="Tamaño"
+              value={formData.tamano}
+              onChange={(v) => setFormData({ ...formData, tamano: v })}
+            />
+            <LrrNumberInput
+              label="Stock inicial (vacío = infinito)"
+              allowNull
+              allowZeroDisplay
+              placeholder="∞"
+              value={formData.stock}
+              onChange={(v) => setFormData({ ...formData, stock: v })}
+            />
 
-        <form onSubmit={handleSubmit}>
-          <div className={styles.formGrid}>
-            <div className={styles.field}>
-              <label>Nombre *</label>
-              <input required className={styles.input} value={formData.nombre} onChange={e => setFormData({ ...formData, nombre: e.target.value })} />
-            </div>
-            
-            <div className={styles.field}>
-              <label>Categoría</label>
-              <input className={styles.input} value={formData.categoria} onChange={e => setFormData({ ...formData, categoria: e.target.value })} />
-            </div>
+            <LrrNumberInput
+              label={`Precio (COP) ${isSuperAdmin ? '*' : '(Solo SuperAdmin)'}`}
+              required
+              allowZeroDisplay
+              disabled={!isSuperAdmin && isEditing}
+              unit="COP"
+              value={formData.precio}
+              onChange={(v) => setFormData({ ...formData, precio: Number(v || 0) })}
+            />
+            <LrrNumberInput
+              label={`Costo (COP) ${isSuperAdmin ? '*' : '(Solo SuperAdmin)'}`}
+              required
+              allowZeroDisplay
+              disabled={!isSuperAdmin && isEditing}
+              unit="COP"
+              value={formData.costo}
+              onChange={(v) => setFormData({ ...formData, costo: Number(v || 0) })}
+            />
 
-            <div className={styles.field}>
-              <label>Tamaño</label>
-              <input className={styles.input} value={formData.tamano} onChange={e => setFormData({ ...formData, tamano: e.target.value })} />
-            </div>
-
-            <div className={styles.field}>
-              <label>Emoji</label>
-              <input className={styles.input} value={formData.emoji} onChange={e => setFormData({ ...formData, emoji: e.target.value })} />
-            </div>
-
-            {/* Solo superadmin puede ver inputs de precio y costo si se está editando, pero mostramos siempre para crear (y en el backend se valida, aunque crear siendo admin normal requeriremos modificar backend o esconder, ajustaremos backend pero de momento dejamos readonly o disabled para admin normal si editando) */}
-            <div className={styles.field}>
-              <label>Precio (COP) {isSuperAdmin ? '*' : '(Solo SuperAdmin)'}</label>
-              <input 
-                type="number" required className={styles.input} 
-                disabled={!isSuperAdmin && isEditing}
-                value={formData.precio} 
-                onChange={e => setFormData({ ...formData, precio: Number(e.target.value) })} 
+            <div className={styles.fullWidth}>
+              <LrrSwitch
+                checked={formData.destacado}
+                onChange={(checked) => setFormData({ ...formData, destacado: checked })}
+                label="Producto destacado"
+                description="Se muestra en el carrusel principal y con insignia destacada."
               />
             </div>
 
-            <div className={styles.field}>
-              <label>Costo (COP) {isSuperAdmin ? '*' : '(Solo SuperAdmin)'}</label>
-              <input 
-                type="number" required className={styles.input} 
-                disabled={!isSuperAdmin && isEditing}
-                value={formData.costo} 
-                onChange={e => setFormData({ ...formData, costo: Number(e.target.value) })} 
+            <div className={styles.fullWidth}>
+              <LrrTextArea
+                label="Descripción"
+                value={formData.descripcion}
+                onChange={(v) => setFormData({ ...formData, descripcion: v })}
+                rows={3}
               />
             </div>
 
-            <div className={styles.field}>
-              <label>Stock inicial (vacio = infinito)</label>
-              <input type="number" className={styles.input} placeholder="∞" value={formData.stock ?? ''} onChange={e => {
-                const val = e.target.value
-                setFormData({ ...formData, stock: val === '' ? null : Number(val) })
-              }} />
-            </div>
-
             <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label>Descripción</label>
-              <textarea className={styles.input} value={formData.descripcion} onChange={e => setFormData({ ...formData, descripcion: e.target.value })} rows={3} />
-            </div>
-
-            <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label>Imagen del Producto</label>
+              <label className="form-label">Imagen del Producto</label>
               <label className={styles.imageUpload}>
-                <input type="file" accept="image/*" style={{ display: 'none' }} disabled={uploadingImage} onChange={handleImageUpload} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  disabled={uploadingImage}
+                  onChange={handleImageUpload}
+                />
                 {uploadingImage ? (
-                  <span>Subiendo...</span>
+                  <span>Subiendo imagen...</span>
                 ) : formData.imagen ? (
-                  <img src={formData.imagen} alt="Preview" className={styles.imageUploadPreview} />
+                  <Image src={formData.imagen} alt="Preview" width={200} height={150} unoptimized className={styles.imageUploadPreview} />
                 ) : (
-                  <span>Haz clic para subir una foto</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
+                    <Upload size={18} color="var(--color-primary)" /> Haz clic para subir una foto
+                  </span>
                 )}
               </label>
             </div>
           </div>
-
-          <div className={styles.modalActions}>
-            {isEditing && onDelete && isSuperAdmin && (
-              <button type="button" className={styles.btnDanger} onClick={() => {
-                if (confirm('¿Seguro que deseas eliminar este producto?')) onDelete(producto.id)
-              }}>
-                Eliminar Producto
-              </button>
-            )}
-            <button type="button" className={styles.btnCancel} onClick={onClose}>Cancelar</button>
-            <button type="submit" className={styles.btnSubmit} disabled={loading || uploadingImage}>
-              {loading ? 'Guardando...' : 'Guardar Producto'}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+      </LrrModal>
+
+      <LrrConfirmModal
+        isOpen={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        onConfirm={async () => {
+          if (producto && onDelete) await onDelete(producto.id)
+        }}
+        title="Eliminar producto"
+        message={`¿Seguro que deseas eliminar "${producto?.nombre}" del catálogo?`}
+        confirmText="Eliminar"
+        variant="danger"
+      />
+    </>
   )
 }

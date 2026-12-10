@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PAYMENT_STATUSES, SHIPPING_STATUSES } from '@/lib/constants/orders'
 
 /**
  * Zod Validation Schemas — Limpieza RR
@@ -29,6 +30,8 @@ export const ProductoSchema = z.object({
   stock: z.number().int().min(0).nullable().optional(),
 })
 
+export const ProductoUpdateSchema = ProductoSchema.partial()
+
 // ═══ Pedidos ════════════════════════════════════════════════
 
 export const PedidoSchema = z.object({
@@ -54,21 +57,49 @@ export const PedidoSchema = z.object({
   total: z.number().min(0),
   correo: z.string().email().or(z.literal('')).optional().default(''),
   productos: z.string().optional().default(''),
-  productos_json: z.array(z.object({
-    id: z.string(),
-    nombre: z.string(),
-    tamano: z.string().optional(),
-    precio: z.number(),
-    qty: z.number().int().min(1),
-    emoji: z.string().optional(),
-  })).optional().default([]),
+  productos_json: z
+    .array(
+      z.object({
+        id: z.string(),
+        nombre: z.string(),
+        tamano: z.string().optional(),
+        precio: z.number().min(0),
+        qty: z.number().int().min(1),
+        emoji: z.string().optional(),
+      })
+    )
+    .optional()
+    .default([]),
 })
 
-export const ActualizarEstadoSchema = z.object({
-  id: z.number().int().positive(),
-  campo: z.enum(['estado_pago', 'estado_envio']),
-  valor: z.string().min(1),
-})
+export const ActualizarEstadoSchema = z
+  .object({
+    id: z.number().int().positive(),
+    campo: z.enum(['estado_pago', 'estado_envio']),
+    valor: z.string().min(1),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.campo === 'estado_pago' &&
+      !(PAYMENT_STATUSES as readonly string[]).includes(data.valor)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Estado de pago no válido',
+        path: ['valor'],
+      })
+    }
+    if (
+      data.campo === 'estado_envio' &&
+      !(SHIPPING_STATUSES as readonly string[]).includes(data.valor)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Estado de envío no válido',
+        path: ['valor'],
+      })
+    }
+  })
 
 export const ModificarPedidoSchema = z.object({
   id: z.number().int().positive(),
@@ -106,27 +137,27 @@ export const ValidarCuponSchema = z.object({
 // ═══ Calificaciones ═════════════════════════════════════════
 
 export const CalificacionSchema = z.object({
-  telefono: z.string().optional().default(''),
+  telefono: z.string().max(20).optional().default(''),
   estrellas: z.number().int().min(1).max(5),
   comentario: z.string().max(1000).optional().default(''),
 })
 
-// ═══ Stock ══════════════════════════════════════════════════
+// ═══ Stock / Precios / Costos ═══════════════════════════════
 
 export const ActualizarStockSchema = z.object({
-  id: z.union([z.string(), z.number()]).transform(String).refine(s => s.length > 0),
-  stock: z.number().int().min(0),
+  id: z.union([z.string(), z.number()]).transform(String).refine((s) => s.length > 0),
+  stock: z.number().int().min(0).nullable(),
   qty: z.number().int().min(1).optional(),
   operacion: z.enum(['restar', 'sumar']).optional(),
 })
 
 export const ActualizarPrecioSchema = z.object({
-  id: z.union([z.string(), z.number()]).transform(String).refine(s => s.length > 0),
+  id: z.union([z.string(), z.number()]).transform(String).refine((s) => s.length > 0),
   precio: z.number().min(0),
 })
 
 export const ActualizarCostoSchema = z.object({
-  id: z.union([z.string(), z.number()]).transform(String).refine(s => s.length > 0),
+  id: z.union([z.string(), z.number()]).transform(String).refine((s) => s.length > 0),
   costo: z.number().min(0),
 })
 

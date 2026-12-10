@@ -1,8 +1,21 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { Factory, Plus, Search, Phone, Pencil, Save } from 'lucide-react'
 import { fetchProveedores, postProveedor, type ProveedorAPI } from '@/lib/store/api-client'
-import { useToast } from '@/components/ui/Toast'
+import {
+  LrrButton,
+  LrrBadge,
+  LrrSearchInput,
+  LrrSectionHeader,
+  LrrModal,
+  LrrTextInput,
+  LrrTextArea,
+  LrrSelect,
+  LrrEmptyState,
+  useToast,
+} from '@/components/ui'
+import { buildWhatsAppUrl } from '@/lib/config/brand'
 import styles from './proveedores.module.css'
 
 export default function AdminProveedoresClient() {
@@ -10,14 +23,11 @@ export default function AdminProveedoresClient() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
-  const [form, setForm] = useState<Partial<ProveedorAPI>>({})
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState<Partial<ProveedorAPI>>({ estado: 'activo' })
   const { toast } = useToast()
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const res = await fetchProveedores({ q: search })
@@ -26,53 +36,107 @@ export default function AdminProveedoresClient() {
       toast('Error al cargar proveedores', 'error')
     }
     setLoading(false)
-  }
+  }, [search, toast])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchProveedores({ q: '' })
+      .then((res) => {
+        if (!cancelled && res.ok) setProveedores(res.data)
+      })
+      .catch(() => {
+        if (!cancelled) toast('Error al cargar proveedores', 'error')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [toast])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSaving(true)
     try {
       const res = await postProveedor(form)
       if (res.ok) {
         toast('Proveedor guardado con éxito', 'success')
         setShowModal(false)
-        loadData()
+        await loadData()
       } else {
         toast('Error al guardar', 'error')
       }
     } catch {
       toast('Error de red', 'error')
     }
+    setSaving(false)
   }
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>🏭 Proveedores</h1>
-          <a href="/admin/dashboard" className={styles.backLink}>← Volver al Dashboard</a>
-        </div>
-        <div className={styles.actions}>
-          <input 
-            type="text" 
-            placeholder="Buscar por nombre, contacto..." 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && loadData()}
-            className={styles.searchInput}
-          />
-          <button className="btn btn-secondary" onClick={loadData}>🔎 Buscar</button>
-          <button className="btn btn-primary" onClick={() => { setForm({ estado: 'activo' }); setShowModal(true) }}>+ Nuevo Proveedor</button>
-        </div>
-      </header>
+      <LrrSectionHeader
+        title="Proveedores"
+        subtitle="Directorio de proveedores de materias primas y envases"
+        icon={<Factory size={20} />}
+        actions={
+          <div className="actions-grid-mobile">
+            <LrrSearchInput
+              value={search}
+              onChange={setSearch}
+              onEnter={loadData}
+              placeholder="Buscar por nombre, contacto..."
+              compact
+            />
+            <LrrButton
+              variant="secondary"
+              size="sm"
+              leftIcon={<Search size={15} />}
+              onClick={loadData}
+            >
+              Buscar
+            </LrrButton>
+            <LrrButton
+              size="sm"
+              leftIcon={<Plus size={15} />}
+              onClick={() => {
+                setForm({ estado: 'activo' })
+                setShowModal(true)
+              }}
+            >
+              Nuevo Proveedor
+            </LrrButton>
+          </div>
+        }
+      />
 
       {loading ? (
-        <div className={styles.loading}><div className={styles.spinner} /></div>
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+        </div>
+      ) : proveedores.length === 0 ? (
+        <LrrEmptyState
+          icon={<Factory size={28} />}
+          title="No se encontraron proveedores"
+          description="Registra tus proveedores para mantener sus contactos a la mano."
+          action={
+            <LrrButton
+              leftIcon={<Plus size={16} />}
+              onClick={() => {
+                setForm({ estado: 'activo' })
+                setShowModal(true)
+              }}
+            >
+              Agregar Proveedor
+            </LrrButton>
+          }
+        />
       ) : (
-        <div className={styles.tableWrapper}>
+        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Nombre Empresa / Marca</th>
+                <th>Empresa / Marca</th>
                 <th>Contacto</th>
                 <th>Teléfono</th>
                 <th>Email</th>
@@ -81,75 +145,119 @@ export default function AdminProveedoresClient() {
               </tr>
             </thead>
             <tbody>
-              {proveedores.map(p => (
+              {proveedores.map((p) => (
                 <tr key={p.id}>
-                  <td><strong>{p.nombre}</strong></td>
-                  <td>{p.contacto || '-'}</td>
                   <td>
-                    {p.telefono ? <a href={`https://wa.me/${p.telefono.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className={styles.phoneLink}>{p.telefono}</a> : '-'}
+                    <strong>{p.nombre}</strong>
                   </td>
-                  <td>{p.email || '-'}</td>
+                  <td>{p.contacto || '—'}</td>
                   <td>
-                    <span className={`${styles.badge} ${p.estado === 'activo' ? styles.badgeActive : styles.badgeInactive}`}>
-                      {p.estado}
-                    </span>
+                    {p.telefono ? (
+                      <a
+                        href={buildWhatsAppUrl(p.telefono)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${styles.phoneLink} tabular-nums`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                      >
+                        <Phone size={13} /> {p.telefono}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td>{p.email || '—'}</td>
+                  <td>
+                    <LrrBadge variant={p.estado === 'activo' ? 'success' : 'danger'}>
+                      {p.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                    </LrrBadge>
                   </td>
                   <td>
-                    <button className="btn btn-ghost btn-sm" onClick={() => { setForm(p); setShowModal(true) }}>Editar</button>
+                    <LrrButton
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Pencil size={13} />}
+                      onClick={() => {
+                        setForm(p)
+                        setShowModal(true)
+                      }}
+                    >
+                      Editar
+                    </LrrButton>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {proveedores.length === 0 && <div className={styles.empty}>No se encontraron proveedores.</div>}
         </div>
       )}
 
-      {showModal && (
-        <div className={styles.modalOverlay} onClick={() => setShowModal(false)}>
-          <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <h3 className={styles.modalTitle}>{form.id ? 'Editar' : 'Nuevo'} Proveedor</h3>
-              <button className={styles.closeBtn} onClick={() => setShowModal(false)}>✕</button>
-            </div>
-            
-            <form onSubmit={handleSave} className={styles.formGrid}>
-              <div className={styles.formGroup}>
-                <label>Nombre Empresa / Marca *</label>
-                <input required value={form.nombre || ''} onChange={e => setForm({...form, nombre: e.target.value})} className={styles.numInput} />
-              </div>
-              <div className={styles.formGroup}>
-                <label>Contacto (Persona responsable)</label>
-                <input value={form.contacto || ''} onChange={e => setForm({...form, contacto: e.target.value})} className={styles.numInput} />
-              </div>
-              <div className={styles.formGroup}>
-                <label>Teléfono / WhatsApp</label>
-                <input value={form.telefono || ''} onChange={e => setForm({...form, telefono: e.target.value})} className={styles.numInput} />
-              </div>
-              <div className={styles.formGroup}>
-                <label>Email</label>
-                <input type="email" value={form.email || ''} onChange={e => setForm({...form, email: e.target.value})} className={styles.numInput} />
-              </div>
-              <div className={styles.formGroup}>
-                <label>Estado</label>
-                <select value={form.estado || 'activo'} onChange={e => setForm({...form, estado: e.target.value})} className={styles.numInput}>
-                  <option value="activo">Activo</option>
-                  <option value="inactivo">Inactivo</option>
-                </select>
-              </div>
-              <div className={styles.formGroup} style={{ gridColumn: '1 / -1' }}>
-                <label>Notas Adicionales</label>
-                <textarea rows={3} value={form.notas || ''} onChange={e => setForm({...form, notas: e.target.value})} className={styles.numInput} />
-              </div>
-              
-              <div className={styles.modalFooter}>
-                <button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancelar</button>
-                <button type="submit" className="btn btn-primary">💾 Guardar Proveedor</button>
-              </div>
-            </form>
+      <LrrModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={form.id ? 'Editar Proveedor' : 'Nuevo Proveedor'}
+        icon={<Factory size={18} />}
+        maxWidth="580px"
+        footer={
+          <>
+            <LrrButton variant="secondary" size="sm" onClick={() => setShowModal(false)}>
+              Cancelar
+            </LrrButton>
+            <LrrButton
+              type="submit"
+              form="proveedor-modal-form"
+              size="sm"
+              loading={saving}
+              leftIcon={<Save size={15} />}
+            >
+              Guardar Proveedor
+            </LrrButton>
+          </>
+        }
+      >
+        <form id="proveedor-modal-form" onSubmit={handleSave} className={styles.formGrid} style={{ padding: 0 }}>
+          <LrrTextInput
+            label="Nombre Empresa / Marca *"
+            required
+            value={form.nombre || ''}
+            onChange={(v) => setForm({ ...form, nombre: v })}
+          />
+          <LrrTextInput
+            label="Contacto (Persona responsable)"
+            value={form.contacto || ''}
+            onChange={(v) => setForm({ ...form, contacto: v })}
+          />
+          <LrrTextInput
+            label="Teléfono / WhatsApp"
+            value={form.telefono || ''}
+            onChange={(v) => setForm({ ...form, telefono: v })}
+          />
+          <LrrTextInput
+            label="Email"
+            type="email"
+            value={form.email || ''}
+            onChange={(v) => setForm({ ...form, email: v })}
+          />
+          <LrrSelect
+            label="Estado"
+            searchable={false}
+            value={form.estado || 'activo'}
+            onChange={(v) => setForm({ ...form, estado: v })}
+            options={[
+              { value: 'activo', label: 'Activo' },
+              { value: 'inactivo', label: 'Inactivo' },
+            ]}
+          />
+          <div style={{ gridColumn: '1 / -1' }}>
+            <LrrTextArea
+              label="Notas Adicionales"
+              rows={3}
+              value={form.notas || ''}
+              onChange={(v) => setForm({ ...form, notas: v })}
+            />
           </div>
-        </div>
-      )}
+        </form>
+      </LrrModal>
     </div>
   )
 }

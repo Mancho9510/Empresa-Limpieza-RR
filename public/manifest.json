@@ -1,10 +1,10 @@
 {
   "name": "Limpieza RR",
   "short_name": "Limpieza RR",
-  "description": "Productos de aseo premium para tu hogar. Pedidos por WhatsApp.",
+  "description": "Productos de aseo premium para tu hogar. Pedidos en línea y WhatsApp.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F0FDF9",
+  "background_color": "#FAFCFB",
   "theme_color": "#0D9488",
   "orientation": "portrait",
   "lang": "es",
@@ -20,14 +20,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/icons/screenshot.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow"
     }
   ],
   "categories": [
@@ -50,8 +42,8 @@
     {
       "name": "Mis Pedidos",
       "short_name": "Pedidos",
-      "description": "Consultar historial de pedidos",
-      "url": "/#historial",
+      "description": "Rastrear estado de pedidos",
+      "url": "/pedidos",
       "icons": [
         {
           "src": "/icons/icon-192.png",

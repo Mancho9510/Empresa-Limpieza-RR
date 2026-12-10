@@ -1,23 +1,24 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
 
 /**
  * GET /api/estado?telefono=XXX
- * Público: obtener el estado del último pedido por teléfono.
+ * Público: obtener el estado del último pedido por teléfono (sin datos sensibles).
  */
 export async function GET(request: NextRequest) {
   try {
-    const telefono = request.nextUrl.searchParams.get('telefono')
+    const telefonoRaw = request.nextUrl.searchParams.get('telefono')
+    const telefono = (telefonoRaw || '').replace(/[^0-9]/g, '')
 
     if (!telefono || !/^[0-9]{7,15}$/.test(telefono)) {
       return Response.json({ ok: false, error: 'Teléfono inválido' }, { status: 400 })
     }
 
-    const supabase = await createServerSupabaseClient()
+    const supabase = createAdminClient()
 
     const { data, error } = await supabase
       .from('pedidos')
-      .select('id, fecha, nombre, productos, total, estado_pago, estado_envio')
+      .select('id, fecha, productos, total, estado_pago, estado_envio')
       .eq('telefono', telefono)
       .eq('archivado', false)
       .order('fecha', { ascending: false })

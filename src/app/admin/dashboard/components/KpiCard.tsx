@@ -1,43 +1,45 @@
 'use client'
 
+import React from 'react'
+import { LrrStatCard, type LrrStatAccent } from '@/components/ui'
+
 interface KpiCardProps {
-  icon: string
+  icon: React.ReactNode
   label: string
   value: string
   sub?: string
-  trend?: number      // porcentaje de cambio (puede ser negativo)
+  trend?: number
   trendLabel?: string
   accent?: 'teal' | 'green' | 'amber' | 'red' | 'purple' | 'blue'
 }
 
-const ACCENT_MAP: Record<string, string> = {
-  teal:   'kpi-teal',
-  green:  'kpi-green',
-  amber:  'kpi-amber',
-  red:    'kpi-red',
-  purple: 'kpi-purple',
-  blue:   'kpi-blue',
+const ACCENT_MAP: Record<NonNullable<KpiCardProps['accent']>, LrrStatAccent> = {
+  teal: 'primary',
+  green: 'success',
+  amber: 'warning',
+  red: 'danger',
+  purple: 'accent',
+  blue: 'info',
 }
 
-export default function KpiCard({ icon, label, value, sub, trend, trendLabel, accent = 'teal' }: KpiCardProps) {
-  const hasTrend = trend !== undefined
-  const positive = (trend ?? 0) >= 0
-
+export default function KpiCard({
+  icon,
+  label,
+  value,
+  sub,
+  trend,
+  trendLabel,
+  accent = 'teal',
+}: KpiCardProps) {
   return (
-    <div className={`kpi-card ${ACCENT_MAP[accent]}`}>
-      <div className="kpi-top">
-        <span className="kpi-icon">{icon}</span>
-        {hasTrend && (
-          <span className={`kpi-trend ${positive ? 'trend-up' : 'trend-down'}`}>
-            {positive ? '▲' : '▼'} {Math.abs(trend!)}%
-          </span>
-        )}
-      </div>
-      <p className="kpi-value">{value}</p>
-      <p className="kpi-label">{label}</p>
-      {(sub || trendLabel) && (
-        <p className="kpi-sub">{trendLabel ?? sub}</p>
-      )}
-    </div>
+    <LrrStatCard
+      icon={icon}
+      label={label}
+      value={value}
+      subtitle={sub}
+      trend={trend}
+      trendLabel={trendLabel}
+      accent={ACCENT_MAP[accent]}
+    />
   )
 }

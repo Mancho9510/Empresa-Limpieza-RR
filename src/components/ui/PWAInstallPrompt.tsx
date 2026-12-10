@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Image from 'next/image'
 import styles from './PWAInstallPrompt.module.css'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -246,9 +247,11 @@ export default function PWAInstallPrompt() {
 
             {/* App icon */}
             <div className={styles.appIconWrap}>
-              <img
+              <Image
                 src="/icons/icon-192.png"
                 alt="Limpieza RR"
+                width={64}
+                height={64}
                 className={styles.appIcon}
               />
               <div className={styles.appIconBadge}>

@@ -1,8 +1,21 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { Users, Crown, Search, Phone } from 'lucide-react'
 import { fetchClientes, type ClienteAPI } from '@/lib/store/api-client'
-import { useToast } from '@/components/ui/Toast'
+import {
+  LrrButton,
+  LrrBadge,
+  LrrStatCard,
+  LrrSearchInput,
+  LrrSectionHeader,
+  LrrSelect,
+  LrrEmptyState,
+  useToast,
+} from '@/components/ui'
+import { CLIENT_TIERS, classifyClient } from '@/lib/constants/orders'
+import { buildWhatsAppUrl, formatWhatsAppDisplay } from '@/lib/config/brand'
+import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
 import styles from './clientes.module.css'
 
 export default function AdminClientesClient() {
@@ -12,11 +25,7 @@ export default function AdminClientesClient() {
   const [tipo, setTipo] = useState('')
   const { toast } = useToast()
 
-  useEffect(() => {
-    loadData()
-  }, [tipo])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const res = await fetchClientes({ q: search, tipo })
@@ -25,58 +34,108 @@ export default function AdminClientesClient() {
       toast('Error al cargar clientes', 'error')
     }
     setLoading(false)
-  }
+  }, [search, tipo, toast])
 
-  const dFmt = (d: string) => d ? new Date(d).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'
-  const fmt = (n: number) => n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 })
+  useEffect(() => {
+    let cancelled = false
+    fetchClientes({ q: '', tipo })
+      .then((res) => {
+        if (!cancelled && res.ok) setClientes(res.data)
+      })
+      .catch(() => {
+        if (!cancelled) toast('Error al cargar clientes', 'error')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tipo, toast])
 
   const stats = {
     total: clientes.length,
-    vip: clientes.filter(c => c.total_pedidos > 5 || c.total_gastado > 500000).length
+    vip: clientes.filter(
+      (c) => classifyClient(c.total_pedidos, Number(c.total_gastado)) === 'VIP'
+    ).length,
   }
+
+  const tierOptions = [
+    { value: '', label: 'Todos los Tipos' },
+    ...CLIENT_TIERS.map((t) => ({ value: t, label: t })),
+  ]
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>👥 Directorio de Clientes</h1>
-          <a href="/admin/dashboard" className={styles.backLink}>← Volver al Dashboard</a>
-        </div>
-        <div className={styles.actions}>
-          <select value={tipo} onChange={e => setTipo(e.target.value)} className={styles.select}>
-            <option value="">Todos los Tipos</option>
-            <option value="Nuevo">Nuevo</option>
-            <option value="Frecuente">Frecuente</option>
-            <option value="VIP">VIP</option>
-            <option value="Inactivo">Inactivo</option>
-          </select>
-          <input 
-            type="text" 
-            placeholder="Buscar por nombre, teléfono..." 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && loadData()}
-            className={styles.searchInput}
-          />
-          <button className="btn btn-primary" onClick={loadData}>🔎 Buscar</button>
-        </div>
-      </header>
+      <LrrSectionHeader
+        title="Directorio de Clientes"
+        subtitle="Historial de compras, recurrencia y segmentación VIP"
+        icon={<Users size={20} />}
+        actions={
+          <div className="actions-grid-mobile">
+            <div style={{ minWidth: '170px' }}>
+              <LrrSelect
+                compact
+                searchable={false}
+                value={tipo}
+                onChange={setTipo}
+                options={tierOptions}
+                ariaLabel="Filtrar por tipo de cliente"
+              />
+            </div>
+            <LrrSearchInput
+              value={search}
+              onChange={setSearch}
+              onEnter={loadData}
+              placeholder="Buscar por nombre, tel..."
+              compact
+            />
+            <LrrButton
+              variant="secondary"
+              size="sm"
+              leftIcon={<Search size={15} />}
+              onClick={loadData}
+            >
+              Buscar
+            </LrrButton>
+          </div>
+        }
+      />
 
-      <div className={styles.stats}>
-        <div className={styles.statCard}>
-          <h3>Total Buscados</h3>
-          <p>{stats.total}</p>
-        </div>
-        <div className={styles.statCard}>
-          <h3>Clientes MVP / VIP</h3>
-          <p className={styles.success}>{stats.vip}</p>
-        </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '14px',
+          marginBottom: '24px',
+        }}
+      >
+        <LrrStatCard
+          label="Clientes encontrados"
+          value={stats.total}
+          icon={<Users size={16} />}
+          accent="primary"
+        />
+        <LrrStatCard
+          label="Clientes VIP"
+          value={stats.vip}
+          icon={<Crown size={16} />}
+          accent="warning"
+        />
       </div>
 
       {loading ? (
-        <div className={styles.loading}><div className={styles.spinner} /></div>
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+        </div>
+      ) : clientes.length === 0 ? (
+        <LrrEmptyState
+          icon={<Users size={28} />}
+          title="No se encontraron clientes"
+          description="Prueba ajustando la búsqueda o el filtro de segmento."
+        />
       ) : (
-        <div className={styles.tableWrapper}>
+        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -86,35 +145,45 @@ export default function AdminClientesClient() {
                 <th>Última Compra</th>
                 <th>Pedidos</th>
                 <th>Total Gastado</th>
-                <th>Tipo</th>
+                <th>Segmento</th>
               </tr>
             </thead>
             <tbody>
-              {clientes.map(c => {
-                const isVip = c.total_pedidos > 5 || c.total_gastado >= 500000
+              {clientes.map((c) => {
+                const tier = classifyClient(c.total_pedidos, Number(c.total_gastado))
+                const variant =
+                  tier === 'VIP' ? 'warning' : tier === 'Recurrente' ? 'success' : 'info'
                 return (
                   <tr key={c.id}>
-                    <td><strong>{c.nombre || 'Sin nombre'}</strong></td>
                     <td>
-                       <a href={`https://wa.me/${c.telefono}`} target="_blank" rel="noreferrer" className={styles.phoneLink}>
-                         {c.telefono}
-                       </a>
+                      <strong>{c.nombre || 'Sin nombre'}</strong>
                     </td>
-                    <td>{c.barrio} ({c.ciudad})</td>
-                    <td>{dFmt(c.ultima_compra)}</td>
-                    <td>{c.total_pedidos}</td>
-                    <td>{fmt(c.total_gastado)}</td>
                     <td>
-                      <span className={`${styles.badge} ${isVip ? styles.badgeVip : styles.badgeNormal}`}>
-                        {isVip ? 'VIP' : c.tipo}
-                      </span>
+                      <a
+                        href={buildWhatsAppUrl(c.telefono)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${styles.phoneLink} tabular-nums`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                      >
+                        <Phone size={13} />
+                        {formatWhatsAppDisplay(c.telefono)}
+                      </a>
+                    </td>
+                    <td>
+                      {c.barrio} ({c.ciudad})
+                    </td>
+                    <td>{fmtDateCO(c.ultima_compra)}</td>
+                    <td className="tabular-nums">{c.total_pedidos}</td>
+                    <td className="tabular-nums">{fmtCOP(c.total_gastado)}</td>
+                    <td>
+                      <LrrBadge variant={variant}>{tier}</LrrBadge>
                     </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-          {clientes.length === 0 && <div className={styles.empty}>No se encontraron clientes.</div>}
         </div>
       )}
     </div>

@@ -1,4 +1,11 @@
 .adminContainer {
   min-height: 100vh;
   background: var(--bg-primary);
+  padding-bottom: 32px;
+}
+
+@media (max-width: 768px) {
+  .adminContainer {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
 }

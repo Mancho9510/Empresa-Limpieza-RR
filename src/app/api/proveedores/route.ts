@@ -1,11 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/session'
 import { ProveedorSchema } from '@/lib/validators/schemas'
+import { sanitizePostgrestSearch } from '@/lib/utils/format'
 import { NextRequest } from 'next/server'
 
 /**
  * GET /api/proveedores
- * Admin: listar proveedores.
+ * Admin: listar proveedores con búsqueda sanitizada.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -21,15 +22,17 @@ export async function GET(request: NextRequest) {
     const estado = searchParams.get('estado')
     if (estado) query = query.eq('estado', estado)
 
-    const search = searchParams.get('q')
-    if (search) {
-      query = query.or(
-        `nombre.ilike.%${search}%,contacto.ilike.%${search}%`
-      )
+    const rawSearch = searchParams.get('q')
+    if (rawSearch) {
+      const search = sanitizePostgrestSearch(rawSearch)
+      if (search) {
+        query = query.or(
+          `nombre.ilike.%${search}%,contacto.ilike.%${search}%`
+        )
+      }
     }
 
     const { data, error } = await query
-
     if (error) throw error
 
     return Response.json({ ok: true, data })
@@ -57,14 +60,12 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient()
 
     if (body.id) {
-      // Actualizar
       const { error } = await supabase
         .from('proveedores')
         .update(parsed.data)
         .eq('id', body.id)
       if (error) throw error
     } else {
-      // Crear
       const { error } = await supabase
         .from('proveedores')
         .insert(parsed.data)

@@ -1,39 +1,79 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import {
+  Package,
+  Search,
+  Archive,
+  RotateCcw,
+  FileText,
+  XCircle,
+  Phone,
+  MapPin,
+  CreditCard,
+} from 'lucide-react'
 import { fetchPedidos, postAccionPedido, type PedidoAPI } from '@/lib/store/api-client'
-import { useToast } from '@/components/ui/Toast'
+import {
+  LrrButton,
+  LrrCard,
+  LrrBadge,
+  LrrSearchInput,
+  LrrSectionHeader,
+  LrrTabs,
+  LrrSelect,
+  LrrConfirmModal,
+  LrrEmptyState,
+  useToast,
+} from '@/components/ui'
+import { buildWhatsAppUrl, formatWhatsAppDisplay } from '@/lib/config/brand'
+import {
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUSES,
+  SHIPPING_STATUSES,
+} from '@/lib/constants/orders'
+import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
 import styles from './pedidos.module.css'
+
+type PendingAction = {
+  id: number
+  accion: 'archivar_pedido' | 'recuperar_pedido' | 'cancelar_pedido'
+  title: string
+  message: string
+  variant: 'danger' | 'warning' | 'primary'
+}
 
 export default function AdminPedidosClient() {
   const [pedidos, setPedidos] = useState<PedidoAPI[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [archivados, setArchivados] = useState(false)
+  const [tab, setTab] = useState<'activos' | 'archivados'>('activos')
+  const [confirmAction, setConfirmAction] = useState<PendingAction | null>(null)
+  const [actionLoading, setActionLoading] = useState(false)
   const { toast } = useToast()
 
-  useEffect(() => {
-    loadData()
-  }, [archivados])
+  const archivados = tab === 'archivados'
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const qs = { archivado: String(archivados), q: search }
-      const res = await fetchPedidos(qs)
+      const res = await fetchPedidos({ archivado: String(archivados), q: search })
       if (res.ok) setPedidos(res.data)
     } catch {
       toast('Error al cargar pedidos', 'error')
     }
     setLoading(false)
-  }
+  }, [archivados, search, toast])
+
+  useEffect(() => {
+    loadData()
+  }, [archivados]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleEstado = async (id: number, campo: 'estado_pago' | 'estado_envio', valor: string) => {
     try {
       const res = await postAccionPedido('actualizar_estado', { id, campo, valor })
       if (res.ok) {
         toast(`Estado actualizado: ${valor}`, 'success')
-        setPedidos(prev => prev.map(p => p.id === id ? { ...p, [campo]: valor } : p))
+        setPedidos((prev) => prev.map((p) => (p.id === id ? { ...p, [campo]: valor } : p)))
       } else {
         toast('Error al actualizar', 'error')
       }
@@ -42,139 +82,277 @@ export default function AdminPedidosClient() {
     }
   }
 
-  const handleAction = async (id: number, accion: string) => {
-    if (!confirm('¿Estás seguro de realizar esta acción?')) return
+  const executeConfirmedAction = async () => {
+    if (!confirmAction) return
+    setActionLoading(true)
     try {
-      const res = await postAccionPedido(accion, { id })
+      const res = await postAccionPedido(confirmAction.accion, { id: confirmAction.id })
       if (res.ok) {
         toast('Acción completada', 'success')
-        loadData()
+        await loadData()
       } else {
         toast('Error en la acción', 'error')
       }
     } catch {
       toast('Error de red', 'error')
     }
+    setActionLoading(false)
   }
 
-  const fmt = (n: number) => n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 })
-  const dFmt = (d: string) => new Date(d).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const paymentOptions = PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))
+  const shippingOptions = SHIPPING_STATUSES.map((s) => ({ value: s, label: s }))
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>📋 Gestión de Pedidos</h1>
-          <a href="/admin/dashboard" className={styles.backLink}>← Volver al Dashboard</a>
-        </div>
-        <div className={styles.actions}>
-          <input 
-            type="text" 
-            placeholder="Buscar por nombre, tel..." 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && loadData()}
-            className={styles.searchInput}
-          />
-          <button className="btn btn-secondary" onClick={loadData}>🔎 Buscar</button>
-          <button 
-            className={`btn ${archivados ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setArchivados(!archivados)}
-          >
-            {archivados ? 'Ver Activos' : 'Ver Archivados'}
-          </button>
-        </div>
-      </header>
+      <LrrSectionHeader
+        title="Gestión de Pedidos"
+        subtitle="Administra estados de pago, despacho, facturación y archivo"
+        icon={<Package size={20} />}
+        actions={
+          <div className="actions-grid-mobile">
+            <LrrSearchInput
+              value={search}
+              onChange={setSearch}
+              onEnter={loadData}
+              placeholder="Buscar por nombre, tel, barrio..."
+              compact
+            />
+            <LrrButton
+              variant="secondary"
+              size="sm"
+              leftIcon={<Search size={15} />}
+              onClick={loadData}
+            >
+              Buscar
+            </LrrButton>
+          </div>
+        }
+      />
+
+      <div style={{ marginBottom: '20px' }}>
+        <LrrTabs<'activos' | 'archivados'>
+          activeId={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'activos', label: 'Pedidos Activos', icon: <Package size={14} /> },
+            { id: 'archivados', label: 'Archivados', icon: <Archive size={14} /> },
+          ]}
+        />
+      </div>
 
       {loading ? (
-        <div className={styles.loading}><div className={styles.spinner} /></div>
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+        </div>
+      ) : pedidos.length === 0 ? (
+        <LrrEmptyState
+          icon={<Package size={28} />}
+          title="No se encontraron pedidos"
+          description={
+            search
+              ? 'Intenta con otro nombre o número de teléfono.'
+              : archivados
+              ? 'No hay pedidos archivados en este momento.'
+              : 'Aún no hay pedidos activos registrados.'
+          }
+        />
       ) : (
         <div className={styles.grid}>
-          {pedidos.length === 0 && <p className={styles.empty}>No se encontraron pedidos</p>}
-          {pedidos.map(p => (
-            <div key={p.id} className={`card ${styles.card}`}>
-              <div className={styles.cardHeader}>
-                <div>
-                  <h3>#{p.id} - {p.nombre}</h3>
-                  <p className={styles.date}>{dFmt(p.fecha)}</p>
-                </div>
-                <div className={styles.badges}>
-                  <select 
-                    value={p.estado_pago}
-                    onChange={(e) => handleEstado(p.id, 'estado_pago', e.target.value)}
-                    className={`${styles.selPago} ${p.estado_pago === 'PAGADO' ? styles.green : p.estado_pago === 'CANCELADO' ? styles.red : ''}`}
-                  >
-                    <option value="PENDIENTE">PENDIENTE</option>
-                    <option value="PAGADO">PAGADO</option>
-                    <option value="CANCELADO">CANCELADO</option>
-                  </select>
+          {pedidos.map((p) => {
+            const safeShipping = (SHIPPING_STATUSES as readonly string[]).includes(p.estado_envio)
+              ? p.estado_envio
+              : p.estado_envio === 'Pendiente'
+              ? 'Recibido'
+              : p.estado_envio === 'Enviado'
+              ? 'En camino'
+              : 'Recibido'
 
-                  <select 
-                    value={p.estado_envio}
-                    onChange={(e) => handleEstado(p.id, 'estado_envio', e.target.value)}
-                    className={`${styles.selEnvio} ${p.estado_envio === 'Entregado' ? styles.green : ''}`}
-                  >
-                    <option value="Pendiente">Pendiente Envío</option>
-                    <option value="Enviado">Enviado</option>
-                    <option value="Entregado">Entregado</option>
-                    <option value="Cancelado">Cancelado</option>
-                  </select>
-                </div>
-              </div>
+            return (
+              <LrrCard key={p.id} className={styles.card} padding="20px">
+                <div className={styles.cardHeader}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h3 className="tabular-nums" style={{ margin: 0 }}>
+                        #{String(p.id).padStart(5, '0')} · {p.nombre}
+                      </h3>
+                      <LrrBadge
+                        variant={
+                          p.estado_pago === 'PAGADO'
+                            ? 'success'
+                            : p.estado_pago === 'CANCELADO'
+                            ? 'danger'
+                            : 'warning'
+                        }
+                      >
+                        {p.estado_pago}
+                      </LrrBadge>
+                    </div>
+                    <p className={styles.date}>{fmtDateCO(p.fecha, { withTime: true })}</p>
+                  </div>
 
-              <div className={styles.cardBody}>
-                <div className={styles.infoCol}>
-                  <p><strong>Tel:</strong> <a href={`https://wa.me/${p.telefono}`} target="_blank" rel="noreferrer">{p.telefono}</a></p>
-                  <p><strong>Dir:</strong> {p.direccion}, {p.barrio} ({p.ciudad})</p>
-                  <p><strong>Pago:</strong> {p.pago}</p>
-                </div>
-                <div className={styles.itemsCol}>
-                  <strong>Productos:</strong>
-                  <ul className={styles.prodList}>
-                    {p.productos_json ? p.productos_json.map((i: any) => (
-                      <li key={i.id}>{i.qty}x {i.nombre} <i>({fmt(i.precio)})</i></li>
-                    )) : <li>{p.productos}</li>}
-                  </ul>
-                  <div className={styles.totalRow}>
-                    Total: <span>{fmt(p.total)}</span>
+                  <div className={styles.badges} style={{ minWidth: '280px', flexWrap: 'wrap' }}>
+                    <div style={{ minWidth: '132px', flex: 1 }}>
+                      <LrrSelect
+                        compact
+                        searchable={false}
+                        ariaLabel="Estado de pago"
+                        value={p.estado_pago}
+                        options={paymentOptions}
+                        onChange={(val) => handleEstado(p.id, 'estado_pago', val)}
+                      />
+                    </div>
+                    <div style={{ minWidth: '150px', flex: 1 }}>
+                      <LrrSelect
+                        compact
+                        searchable={false}
+                        ariaLabel="Estado de envío"
+                        value={safeShipping}
+                        options={shippingOptions}
+                        onChange={(val) => handleEstado(p.id, 'estado_envio', val)}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className={styles.cardActions}>
-                <button 
-                  className="btn btn-secondary btn-sm" 
-                  onClick={async () => {
-                    const { generarFacturaPDF } = await import('@/lib/utils/pdfGenerator')
-                    const blob = await generarFacturaPDF(p)
-                    
-                    const fd = new FormData()
-                    fd.append('file', blob)
-                    fd.append('pedidoId', String(p.id))
-                    
-                    // Abrir en nueva pestaña inmediatamente
-                    const url = URL.createObjectURL(blob)
-                    window.open(url, '_blank')
+                <div className={styles.cardBody}>
+                  <div className={styles.infoCol}>
+                    <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Phone size={14} color="var(--color-primary)" />
+                      <a
+                        href={buildWhatsAppUrl(p.telefono)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="tabular-nums"
+                      >
+                        {formatWhatsAppDisplay(p.telefono)}
+                      </a>
+                    </p>
+                    <p style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                      <MapPin size={14} color="var(--color-primary)" style={{ marginTop: '3px', flexShrink: 0 }} />
+                      <span>
+                        {p.direccion}
+                        {p.casa ? `, ${p.casa}` : ''}, {p.barrio} ({p.ciudad})
+                      </span>
+                    </p>
+                    <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <CreditCard size={14} color="var(--color-primary)" />
+                      <span>{PAYMENT_METHOD_LABELS[p.pago] || p.pago}</span>
+                    </p>
+                  </div>
 
-                    // Subir a la nube para persistencia en background
-                    fetch('/api/facturas', { method: 'POST', body: fd }).catch(() => {})
-                  }}
-                >
-                  📄 Generar Factura
-                </button>
-                {!archivados ? (
-                  <button className="btn btn-ghost btn-sm" onClick={() => handleAction(p.id, 'archivar_pedido')}>📥 Archivar</button>
-                ) : (
-                  <button className="btn btn-primary btn-sm" onClick={() => handleAction(p.id, 'recuperar_pedido')}>📤 Restaurar</button>
-                )}
-                {p.estado_pago !== 'CANCELADO' && (
-                  <button className="btn btn-ghost btn-sm" style={{color: 'var(--color-error)'}} onClick={() => handleAction(p.id, 'cancelar_pedido')}>❌ Cancelar Pedido</button>
-                )}
-              </div>
-            </div>
-          ))}
+                  <div className={styles.itemsCol}>
+                    <strong>Productos</strong>
+                    <ul className={styles.prodList}>
+                      {p.productos_json && p.productos_json.length > 0 ? (
+                        p.productos_json.map((item, idx) => (
+                          <li key={`${item.id}-${idx}`} className="tabular-nums">
+                            {item.qty}× {item.nombre}{' '}
+                            <span style={{ color: 'var(--text-tertiary)' }}>({fmtCOP(item.precio)})</span>
+                          </li>
+                        ))
+                      ) : (
+                        <li>{p.productos}</li>
+                      )}
+                    </ul>
+                    <div className={styles.totalRow}>
+                      <span>Total</span>
+                      <span className="tabular-nums">{fmtCOP(p.total)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.cardActions} style={{ flexWrap: 'wrap' }}>
+                  <LrrButton
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<FileText size={14} />}
+                    onClick={async () => {
+                      const { generarFacturaPDF } = await import('@/lib/utils/pdfGenerator')
+                      const blob = await generarFacturaPDF(p)
+
+                      const fd = new FormData()
+                      fd.append('file', blob)
+                      fd.append('pedidoId', String(p.id))
+
+                      const url = URL.createObjectURL(blob)
+                      window.open(url, '_blank')
+
+                      fetch('/api/facturas', { method: 'POST', body: fd }).catch(() => {})
+                    }}
+                  >
+                    Generar Factura
+                  </LrrButton>
+
+                  {!archivados ? (
+                    <LrrButton
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Archive size={14} />}
+                      onClick={() =>
+                        setConfirmAction({
+                          id: p.id,
+                          accion: 'archivar_pedido',
+                          title: 'Archivar pedido',
+                          message: `¿Deseas archivar el pedido #${p.id} de ${p.nombre}?`,
+                          variant: 'primary',
+                        })
+                      }
+                    >
+                      Archivar
+                    </LrrButton>
+                  ) : (
+                    <LrrButton
+                      variant="primary"
+                      size="sm"
+                      leftIcon={<RotateCcw size={14} />}
+                      onClick={() =>
+                        setConfirmAction({
+                          id: p.id,
+                          accion: 'recuperar_pedido',
+                          title: 'Restaurar pedido',
+                          message: `¿Deseas restaurar el pedido #${p.id} a pedidos activos?`,
+                          variant: 'primary',
+                        })
+                      }
+                    >
+                      Restaurar
+                    </LrrButton>
+                  )}
+
+                  {p.estado_pago !== 'CANCELADO' && (
+                    <LrrButton
+                      variant="danger"
+                      size="sm"
+                      leftIcon={<XCircle size={14} />}
+                      onClick={() =>
+                        setConfirmAction({
+                          id: p.id,
+                          accion: 'cancelar_pedido',
+                          title: 'Cancelar pedido',
+                          message: `¿Confirmas cancelar el pedido #${p.id} de ${p.nombre}? Esta acción marcará pago y envío como cancelados.`,
+                          variant: 'danger',
+                        })
+                      }
+                    >
+                      Cancelar Pedido
+                    </LrrButton>
+                  )}
+                </div>
+              </LrrCard>
+            )
+          })}
         </div>
       )}
+
+      <LrrConfirmModal
+        isOpen={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={executeConfirmedAction}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message || ''}
+        variant={confirmAction?.variant || 'primary'}
+        loading={actionLoading}
+      />
     </div>
   )
 }

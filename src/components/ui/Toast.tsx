@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react'
+import { CheckCircle2, XCircle, Info, AlertTriangle } from 'lucide-react'
 import styles from './Toast.module.css'
 
 interface ToastItem {
@@ -38,24 +39,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className={styles.container} role="alert" aria-live="polite">
         {toasts.map((t) => (
-          <ToastItem key={t.id} item={t} onDismiss={dismiss} />
+          <ToastRow key={t.id} item={t} onDismiss={dismiss} />
         ))}
       </div>
     </ToastContext.Provider>
   )
 }
 
-function ToastItem({ item, onDismiss }: { item: ToastItem; onDismiss: (id: number) => void }) {
+function ToastRow({ item, onDismiss }: { item: ToastItem; onDismiss: (id: number) => void }) {
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(item.id), 4000)
     return () => clearTimeout(timer)
   }, [item.id, onDismiss])
 
-  const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' }
+  const icons = {
+    success: <CheckCircle2 size={18} />,
+    error: <XCircle size={18} />,
+    info: <Info size={18} />,
+    warning: <AlertTriangle size={18} />,
+  }
 
   return (
     <div className={`${styles.toast} ${styles[item.type]}`} onClick={() => onDismiss(item.id)}>
-      <span className={styles.icon}>{icons[item.type]}</span>
+      <span className={styles.icon} style={{ display: 'inline-flex', alignItems: 'center' }}>
+        {icons[item.type]}
+      </span>
       <span className={styles.message}>{item.message}</span>
     </div>
   )

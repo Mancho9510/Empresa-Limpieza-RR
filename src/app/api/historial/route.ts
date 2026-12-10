@@ -1,19 +1,20 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
 
 /**
  * GET /api/historial?telefono=XXX
- * Público: obtener historial de pedidos por teléfono.
+ * Público: obtener historial de pedidos por teléfono (sin datos sensibles).
  */
 export async function GET(request: NextRequest) {
   try {
-    const telefono = request.nextUrl.searchParams.get('telefono')
+    const telefonoRaw = request.nextUrl.searchParams.get('telefono')
+    const telefono = (telefonoRaw || '').replace(/[^0-9]/g, '')
 
     if (!telefono || !/^[0-9]{7,15}$/.test(telefono)) {
       return Response.json({ ok: false, error: 'Teléfono inválido' }, { status: 400 })
     }
 
-    const supabase = await createServerSupabaseClient()
+    const supabase = createAdminClient()
 
     const { data, error } = await supabase
       .from('pedidos')

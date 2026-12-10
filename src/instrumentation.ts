@@ -1,15 +1,17 @@
-import * as Sentry from '@sentry/nextjs';
+import * as Sentry from '@sentry/nextjs'
 
 export function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    Sentry.init({
-      dsn: 'https://14115ff4602d3cacadd5f83c5b7d77cb@o4511199542640640.ingest.us.sentry.io/4511199548669952',
-    });
-  }
+  const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN
+  if (!dsn) return
 
-  if (process.env.NEXT_RUNTIME === 'edge') {
+  const tracesSampleRate = process.env.NODE_ENV === 'production' ? 0.1 : 1.0
+
+  if (process.env.NEXT_RUNTIME === 'nodejs' || process.env.NEXT_RUNTIME === 'edge') {
     Sentry.init({
-      dsn: 'https://14115ff4602d3cacadd5f83c5b7d77cb@o4511199542640640.ingest.us.sentry.io/4511199548669952',
-    });
+      dsn,
+      tracesSampleRate,
+      enableLogs: process.env.NODE_ENV !== 'production',
+      sendDefaultPii: false,
+    })
   }
 }

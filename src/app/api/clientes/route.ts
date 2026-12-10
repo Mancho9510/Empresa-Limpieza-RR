@@ -1,10 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/session'
+import { sanitizePostgrestSearch } from '@/lib/utils/format'
 import { NextRequest } from 'next/server'
 
 /**
  * GET /api/clientes
- * Admin: listar clientes.
+ * Admin: listar clientes con búsqueda sanitizada.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -20,15 +21,17 @@ export async function GET(request: NextRequest) {
     const tipo = searchParams.get('tipo')
     if (tipo) query = query.eq('tipo', tipo)
 
-    const search = searchParams.get('q')
-    if (search) {
-      query = query.or(
-        `nombre.ilike.%${search}%,telefono.ilike.%${search}%,barrio.ilike.%${search}%`
-      )
+    const rawSearch = searchParams.get('q')
+    if (rawSearch) {
+      const search = sanitizePostgrestSearch(rawSearch)
+      if (search) {
+        query = query.or(
+          `nombre.ilike.%${search}%,telefono.ilike.%${search}%,barrio.ilike.%${search}%`
+        )
+      }
     }
 
     const { data, error } = await query
-
     if (error) throw error
 
     return Response.json({ ok: true, data })

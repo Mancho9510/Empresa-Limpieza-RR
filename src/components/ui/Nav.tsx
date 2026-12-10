@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { Moon, Sun, ShoppingCart } from 'lucide-react'
 import { useTheme } from '@/components/ui/ThemeProvider'
 import { useCart } from '@/lib/store/cart-store'
+import { BRAND_NAME, WA_NUMBER, buildWhatsAppUrl } from '@/lib/config/brand'
 import styles from './Nav.module.css'
 import WhatsAppIcon from './WhatsAppIcon'
 
@@ -20,26 +22,22 @@ export default function Nav({ onCartOpen }: { onCartOpen: () => void }) {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const waNumber = process.env.NEXT_PUBLIC_WA_NUMBER || ''
-
   return (
     <nav className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`} id="main-nav">
       <div className={`container ${styles.inner}`}>
-        {/* Logo */}
         <Link href="/" className={styles.logo} id="nav-logo">
           <Image
             src="/assets/icons/icon-192.png"
-            alt="Limpieza RR"
+            alt={BRAND_NAME}
             width={36}
             height={36}
             className={styles.logoImg}
             priority
           />
-          <span className={styles.logoText}>Limpieza RR</span>
+          <span className={styles.logoText}>{BRAND_NAME}</span>
           <span className={styles.logoBadge}>Premium</span>
         </Link>
 
-        {/* Desktop Links */}
         <div className={`${styles.links} ${menuOpen ? styles.linksOpen : ''}`}>
           <Link href="/" className={styles.link} onClick={() => setMenuOpen(false)}>
             Inicio
@@ -61,47 +59,47 @@ export default function Nav({ onCartOpen }: { onCartOpen: () => void }) {
           </Link>
         </div>
 
-        {/* Actions */}
         <div className={styles.actions}>
-          {/* Theme toggle */}
           <button
+            type="button"
             className={styles.iconBtn}
             onClick={toggleTheme}
             aria-label="Cambiar tema"
             id="theme-toggle"
+            title={theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
           >
-            {theme === 'light' ? '🌙' : '☀️'}
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
 
-          {/* WhatsApp */}
-          {waNumber && (
+          {WA_NUMBER && (
             <a
-              href={`https://wa.me/${waNumber}`}
+              href={buildWhatsAppUrl(WA_NUMBER)}
               target="_blank"
               rel="noopener noreferrer"
               className={`${styles.iconBtn} ${styles.waBtn}`}
               aria-label="WhatsApp"
               id="nav-whatsapp"
+              style={{ color: 'var(--color-primary)' }}
             >
-              <WhatsAppIcon style={{ width: '1em', height: '1em' }} />
+              <WhatsAppIcon size={18} />
             </a>
           )}
 
-          {/* Cart */}
           <button
+            type="button"
             className={styles.cartBtn}
             onClick={onCartOpen}
             aria-label="Ver carrito"
             id="nav-cart"
           >
-            🛒
+            <ShoppingCart size={19} />
             {totalItems > 0 && (
-              <span className={styles.cartBadge}>{totalItems}</span>
+              <span className={`${styles.cartBadge} tabular-nums`}>{totalItems}</span>
             )}
           </button>
 
-          {/* Hamburger */}
           <button
+            type="button"
             className={`${styles.hamburger} ${menuOpen ? styles.hamburgerOpen : ''}`}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Abrir menú"
@@ -114,7 +112,6 @@ export default function Nav({ onCartOpen }: { onCartOpen: () => void }) {
         </div>
       </div>
 
-      {/* Mobile overlay */}
       {menuOpen && (
         <div className={styles.mobileOverlay} onClick={() => setMenuOpen(false)} />
       )}

@@ -1,7 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useToast } from '@/components/ui/Toast'
+import { Star, MessageSquarePlus, CheckCircle2, Send } from 'lucide-react'
+import {
+  LrrButton,
+  LrrModal,
+  LrrTextArea,
+  LrrTextInput,
+  useToast,
+} from '@/components/ui'
 import styles from './ReviewButton.module.css'
 
 export default function ReviewButton() {
@@ -25,14 +32,14 @@ export default function ReviewButton() {
       const data = await res.json()
       if (data.ok) {
         setSent(true)
-        toast('¡Gracias por tu reseña! 🌟', 'success')
+        toast('¡Gracias por tu reseña!', 'success')
         setTimeout(() => {
           setOpen(false)
           setSent(false)
           setComentario('')
           setTelefono('')
           setEstrellas(5)
-        }, 2500)
+        }, 2200)
       } else {
         toast(data.error || 'Error al enviar', 'error')
       }
@@ -44,85 +51,87 @@ export default function ReviewButton() {
 
   return (
     <>
-      {/* Overlay */}
-      {open && <div className={styles.overlay} onClick={() => setOpen(false)} />}
-
-      {/* Panel de reseña */}
-      {open && (
-        <div className={styles.panel} role="dialog" aria-label="Dejar reseña">
-          <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>⭐ Deja tu reseña</h3>
-            <button className={styles.closeBtn} onClick={() => setOpen(false)}>✕</button>
-          </div>
-
-          {sent ? (
-            <div className={styles.sentState}>
-              <span className={styles.sentIcon}>🌟</span>
-              <h4>¡Muchas gracias!</h4>
-              <p>Tu reseña ha sido enviada y la compartiremos con otros clientes.</p>
+      <LrrModal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="Deja tu reseña"
+        subtitle="Cuéntanos cómo fue tu experiencia con Limpieza RR"
+        icon={<Star size={18} />}
+        maxWidth="440px"
+      >
+        {sent ? (
+          <div className={styles.sentState} style={{ padding: '24px 8px' }}>
+            <div style={{ color: 'var(--color-success)', marginBottom: '10px', display: 'inline-flex' }}>
+              <CheckCircle2 size={42} />
             </div>
-          ) : (
-            <form className={styles.form} onSubmit={handleSubmit}>
-              <p className={styles.formHint}>Cuéntanos cómo fue tu experiencia con Limpieza RR</p>
+            <h4>¡Muchas gracias!</h4>
+            <p>Tu reseña ha sido enviada y la compartiremos con otros clientes.</p>
+          </div>
+        ) : (
+          <form className={styles.form} onSubmit={handleSubmit} style={{ gap: '14px' }}>
+            <div className={styles.starRow} style={{ justifyContent: 'center' }}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setEstrellas(s)}
+                  aria-label={`${s} estrella${s > 1 ? 's' : ''}`}
+                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px' }}
+                >
+                  <Star
+                    size={28}
+                    fill={s <= estrellas ? 'var(--color-amber)' : 'transparent'}
+                    color={s <= estrellas ? 'var(--color-amber)' : 'var(--border-strong)'}
+                  />
+                </button>
+              ))}
+              <span className={`${styles.starCount} tabular-nums`}>{estrellas}/5</span>
+            </div>
 
-              {/* Estrellas */}
-              <div className={styles.starRow}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`${styles.star} ${s <= estrellas ? styles.starOn : ''}`}
-                    onClick={() => setEstrellas(s)}
-                    onMouseEnter={() => setEstrellas(s)}
-                    aria-label={`${s} estrella${s > 1 ? 's' : ''}`}
-                  >
-                    ★
-                  </button>
-                ))}
-                <span className={styles.starCount}>{estrellas}/5</span>
-              </div>
-
-              <textarea
-                className={styles.textarea}
+            <div>
+              <LrrTextArea
                 placeholder="Ej: Excelentes productos, llegaron rápido y la calidad es increíble..."
                 value={comentario}
-                onChange={(e) => setComentario(e.target.value)}
+                onChange={setComentario}
                 rows={4}
                 required
                 maxLength={500}
               />
-              <span className={styles.charCount}>{comentario.length}/500</span>
+              <span className={styles.charCount} style={{ display: 'block', textAlign: 'right', marginTop: '4px' }}>
+                {comentario.length}/500
+              </span>
+            </div>
 
-              <input
-                className={styles.input}
-                type="tel"
-                placeholder="Tu teléfono (opcional, para verificar la compra)"
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                maxLength={15}
-              />
+            <LrrTextInput
+              type="tel"
+              placeholder="Tu teléfono (opcional, para verificar la compra)"
+              value={telefono}
+              onChange={setTelefono}
+              maxLength={15}
+            />
 
-              <button
-                type="submit"
-                className={`btn btn-primary ${styles.submitBtn}`}
-                disabled={loading || !comentario.trim()}
-              >
-                {loading ? '⏳ Enviando...' : '✅ Publicar reseña'}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
+            <LrrButton
+              type="submit"
+              fullWidth
+              loading={loading}
+              disabled={!comentario.trim()}
+              leftIcon={<Send size={16} />}
+            >
+              Publicar reseña
+            </LrrButton>
+          </form>
+        )}
+      </LrrModal>
 
-      {/* FAB flotante */}
       <button
+        type="button"
         className={styles.fab}
         onClick={() => setOpen(!open)}
         aria-label="Dejar una reseña"
         id="review-fab"
         title="Dejar una reseña"
       >
-        <span className={styles.fabIcon}>⭐</span>
+        <MessageSquarePlus size={18} />
         <span className={styles.fabLabel}>Reseña</span>
       </button>
     </>

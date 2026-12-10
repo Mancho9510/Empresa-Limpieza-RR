@@ -1,8 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Lock, ArrowLeft, AlertCircle } from 'lucide-react'
 import { postLogin } from '@/lib/store/api-client'
+import { LrrButton, LrrTextInput } from '@/components/ui'
+import { BRAND_NAME } from '@/lib/config/brand'
 import styles from './login.module.css'
 
 export default function AdminLoginPage() {
@@ -35,68 +39,73 @@ export default function AdminLoginPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.card}>
+      <div className={`lrr-card ${styles.card}`}>
         <div className={styles.logo}>
-          <span className={styles.logoEmoji}>🔒</span>
+          <div
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '16px',
+              background: 'var(--brand-gradient-subtle)',
+              border: '1px solid var(--border-active)',
+              color: 'var(--color-primary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '12px',
+            }}
+          >
+            <Lock size={26} />
+          </div>
           <h1 className={styles.title}>Panel Admin</h1>
-          <p className={styles.subtitle}>Limpieza RR</p>
+          <p className={styles.subtitle}>{BRAND_NAME}</p>
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          <div className={styles.field}>
-            <label htmlFor="admin-email" className={styles.label}>
-              Correo electrónico
-            </label>
-            <input
-              id="admin-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@limpiezarr.com"
-              className={styles.input}
-              autoComplete="email"
-              autoFocus
-              required
-            />
-          </div>
+          <LrrTextInput
+            id="admin-email"
+            label="Correo electrónico"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="admin@limpiezarr.com"
+            autoComplete="email"
+            autoFocus
+            required
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="admin-password" className={styles.label}>
-              Contraseña
-            </label>
-            <input
-              id="admin-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className={styles.input}
-              autoComplete="current-password"
-              required
-            />
-          </div>
+          <LrrTextInput
+            id="admin-password"
+            label="Contraseña"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            placeholder="••••••••••••"
+            autoComplete="current-password"
+            required
+          />
 
           {error && (
-            <div className={styles.error}>
-              ❌ {error}
+            <div className={styles.error} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+              <AlertCircle size={15} /> {error}
             </div>
           )}
 
-          <button
+          <LrrButton
             type="submit"
-            className={`btn btn-primary btn-lg ${styles.submitBtn}`}
-            disabled={loading}
+            size="lg"
+            fullWidth
+            loading={loading}
+            style={{ marginTop: '6px' }}
           >
-            {loading ? (
-              <span className={styles.spinner} />
-            ) : (
-              'Acceder al panel'
-            )}
-          </button>
+            Acceder al panel
+          </LrrButton>
         </form>
 
         <p className={styles.back}>
-          <a href="/">← Volver a la tienda</a>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <ArrowLeft size={14} /> Volver a la tienda
+          </Link>
         </p>
       </div>
     </div>

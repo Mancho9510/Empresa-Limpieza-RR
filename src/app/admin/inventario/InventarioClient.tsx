@@ -1,10 +1,27 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
+import {
+  Boxes,
+  Plus,
+  Pencil,
+  Package,
+  AlertTriangle,
+  XCircle,
+  ShieldCheck,
+} from 'lucide-react'
 import { fetchProductos, postProductoAccion, type ProductoAPI } from '@/lib/store/api-client'
-import { useToast } from '@/components/ui/Toast'
+import {
+  LrrButton,
+  LrrBadge,
+  LrrStatCard,
+  LrrSearchInput,
+  LrrSectionHeader,
+  LrrEmptyState,
+  useToast,
+} from '@/components/ui'
 import styles from './inventario.module.css'
-
 import ProductoModal from './ProductoModal'
 
 export default function AdminInventarioClient({ role }: { role?: string }) {
@@ -20,7 +37,7 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
 
   useEffect(() => {
     loadData()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadData = async () => {
     setLoading(true)
@@ -33,12 +50,19 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
     setLoading(false)
   }
 
-  const handleUpdate = async (id: string, accion: string, campo: string, valor: string | number) => {
+  const handleUpdate = async (
+    id: string,
+    accion: string,
+    campo: string,
+    valor: number | null
+  ) => {
     try {
       const res = await postProductoAccion(accion, { id, [campo]: valor })
       if (res.ok) {
         toast('Actualizado exitosamente', 'success')
-        setProductos(prev => prev.map(p => p.id === id ? { ...p, [campo]: valor } : p))
+        setProductos((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, [campo]: valor } : p))
+        )
       } else {
         toast('Error al actualizar', 'error')
       }
@@ -47,26 +71,28 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
     }
   }
 
-  const handleSaveProducto = async (data: any) => {
+  const handleSaveProducto = async (data: Record<string, unknown>) => {
     try {
-      const isEditing = !!productoToEdit
-      const payload = isEditing ? { ...data, id: productoToEdit.id } : data
+      const isEditing = Boolean(productoToEdit)
+      const payload = isEditing ? { ...data, id: productoToEdit!.id } : data
       const accion = isEditing ? 'editar' : 'crear'
 
       const res = await postProductoAccion(accion, payload)
       if (res.ok && res.data) {
         toast(isEditing ? 'Producto actualizado' : 'Producto creado', 'success')
         if (isEditing) {
-          setProductos(prev => prev.map(p => p.id === productoToEdit.id ? res.data as ProductoAPI : p))
+          setProductos((prev) =>
+            prev.map((p) => (p.id === productoToEdit!.id ? (res.data as ProductoAPI) : p))
+          )
         } else {
-          setProductos(prev => [...prev, res.data as ProductoAPI])
+          setProductos((prev) => [...prev, res.data as ProductoAPI])
         }
       } else {
         throw new Error('Error en respuesta')
       }
     } catch {
       toast('Error al guardar el producto', 'error')
-      throw new Error()
+      throw new Error('save_failed')
     }
   }
 
@@ -75,7 +101,7 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
       const res = await postProductoAccion('eliminar', { id })
       if (res.ok) {
         toast('Producto eliminado', 'success')
-        setProductos(prev => prev.filter(p => p.id !== id))
+        setProductos((prev) => prev.filter((p) => p.id !== id))
         setIsModalOpen(false)
       } else {
         toast('Error al eliminar', 'error')
@@ -85,74 +111,93 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
     }
   }
 
-  const openNewModal = () => {
-    setProductoToEdit(null)
-    setIsModalOpen(true)
-  }
-
-  const openEditModal = (producto: ProductoAPI) => {
-    setProductoToEdit(producto)
-    setIsModalOpen(true)
-  }
-
-  const fmt = (n: number) => n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 })
-
-  const filtered = productos.filter(p => 
-    p.nombre.toLowerCase().includes(search.toLowerCase()) || 
-    (p.categoria && p.categoria.toLowerCase().includes(search.toLowerCase()))
+  const filtered = productos.filter(
+    (p) =>
+      p.nombre.toLowerCase().includes(search.toLowerCase()) ||
+      (p.categoria && p.categoria.toLowerCase().includes(search.toLowerCase()))
   )
 
   const stats = {
     total: productos.length,
-    agotados: productos.filter(p => p.stock === 0).length,
-    bajos: productos.filter(p => p.stock !== null && p.stock > 0 && p.stock <= 5).length,
+    agotados: productos.filter((p) => p.stock === 0).length,
+    bajos: productos.filter((p) => p.stock !== null && p.stock > 0 && p.stock <= 5).length,
   }
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>📦 Inventario y Catálogo</h1>
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-            <a href="/admin/dashboard" className={styles.backLink}>← Volver al Dashboard</a>
-            <span className={styles.badge} style={{ background: isSuperAdmin ? '#10b981' : '#3b82f6', color: '#fff' }}>
+      <LrrSectionHeader
+        title="Inventario y Catálogo"
+        subtitle={
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span>Gestiona productos, precios, costos y existencias</span>
+            <LrrBadge variant={isSuperAdmin ? 'success' : 'info'} icon={<ShieldCheck size={12} />}>
               Rol: {safeRole.toUpperCase()}
-            </span>
+            </LrrBadge>
+          </span>
+        }
+        icon={<Boxes size={20} />}
+        actions={
+          <div className="actions-grid-mobile">
+            <LrrSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar producto..."
+              compact
+            />
+            <LrrButton
+              size="sm"
+              leftIcon={<Plus size={15} />}
+              onClick={() => {
+                setProductoToEdit(null)
+                setIsModalOpen(true)
+              }}
+            >
+              Agregar Producto
+            </LrrButton>
           </div>
-        </div>
-        <div className={styles.actions}>
-          <input 
-            type="text" 
-            placeholder="Buscar producto..." 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className={styles.searchInput}
-          />
-          <button className="btn btn-primary" onClick={openNewModal}>
-            + Agregar Producto
-          </button>
-        </div>
-      </header>
+        }
+      />
 
-      <div className={styles.stats}>
-        <div className={styles.statCard}>
-          <h3>Total Productos</h3>
-          <p>{stats.total}</p>
-        </div>
-        <div className={styles.statCard}>
-          <h3>Agotados (Stock 0)</h3>
-          <p className={styles.danger}>{stats.agotados}</p>
-        </div>
-        <div className={styles.statCard}>
-          <h3>Stock Bajo (≤ 5)</h3>
-          <p className={styles.warning}>{stats.bajos}</p>
-        </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: '14px',
+          marginBottom: '24px',
+        }}
+      >
+        <LrrStatCard
+          label="Total Productos"
+          value={stats.total}
+          icon={<Package size={16} />}
+          accent="primary"
+        />
+        <LrrStatCard
+          label="Agotados (Stock 0)"
+          value={stats.agotados}
+          icon={<XCircle size={16} />}
+          accent="danger"
+        />
+        <LrrStatCard
+          label="Stock Bajo (≤ 5)"
+          value={stats.bajos}
+          icon={<AlertTriangle size={16} />}
+          accent="warning"
+        />
       </div>
 
       {loading ? (
-        <div className={styles.loading}><div className={styles.spinner} /></div>
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <LrrEmptyState
+          icon={<Boxes size={28} />}
+          title="No se encontraron productos"
+          description="Ajusta la búsqueda o agrega un nuevo producto al catálogo."
+        />
       ) : (
-        <div className={styles.tableWrapper}>
+        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -165,72 +210,113 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(p => {
-                const gananciaPct = p.costo > 0 ? Math.round(((p.precio - p.costo) / p.precio) * 100) : 0
+              {filtered.map((p) => {
+                const gananciaPct =
+                  p.costo > 0 && p.precio > 0
+                    ? Math.round(((p.precio - p.costo) / p.precio) * 100)
+                    : 0
                 return (
                   <tr key={p.id} className={p.stock === 0 ? styles.rowAgotado : ''}>
                     <td>
                       <div className={styles.prodInfo}>
                         {p.imagen ? (
-                          <img src={p.imagen} alt={p.nombre} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
+                          <Image
+                            src={p.imagen}
+                            alt={p.nombre}
+                            width={42}
+                            height={42}
+                            unoptimized
+                            style={{ borderRadius: 10, objectFit: 'cover' }}
+                          />
                         ) : (
-                          <span className={styles.emoji}>{p.emoji}</span>
+                          <div
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 10,
+                              background: 'var(--bg-tertiary)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--color-primary)',
+                            }}
+                          >
+                            <Package size={18} />
+                          </div>
                         )}
                         <div>
                           <strong>{p.nombre}</strong>
                           <div className={styles.tamano}>{p.tamano}</div>
-                          <button 
-                            onClick={() => openEditModal(p)}
-                            style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontSize: '0.75rem', padding: 0, textDecoration: 'underline' }}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProductoToEdit(p)
+                              setIsModalOpen(true)
+                            }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--color-primary)',
+                              cursor: 'pointer',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              padding: 0,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '2px',
+                            }}
                           >
-                            Editar / Foto
+                            <Pencil size={11} /> Editar / Foto
                           </button>
                         </div>
                       </div>
                     </td>
-                    <td>{p.categoria}</td>
+                    <td>{p.categoria || 'General'}</td>
                     <td>
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
+                        step="any"
                         defaultValue={p.costo}
                         disabled={!isSuperAdmin}
-                        onBlur={e => {
+                        onBlur={(e) => {
                           if (!isSuperAdmin) return
                           const v = Number(e.target.value)
                           if (v !== p.costo) handleUpdate(p.id, 'actualizar_costo', 'costo', v)
                         }}
-                        className={styles.numInput}
+                        className={`${styles.numInput} tabular-nums`}
                       />
                     </td>
                     <td>
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
+                        step="any"
                         defaultValue={p.precio}
                         disabled={!isSuperAdmin}
-                        onBlur={e => {
+                        onBlur={(e) => {
                           if (!isSuperAdmin) return
                           const v = Number(e.target.value)
                           if (v !== p.precio) handleUpdate(p.id, 'actualizar_precio', 'precio', v)
                         }}
-                        className={styles.numInput}
+                        className={`${styles.numInput} tabular-nums`}
                       />
                     </td>
                     <td>
-                      <span className={`${styles.badge} ${gananciaPct < 30 ? styles.badgeWarn : styles.badgeSuccess}`}>
-                        {gananciaPct}%
-                      </span>
+                      <LrrBadge variant={gananciaPct < 30 ? 'warning' : 'success'}>
+                        <span className="tabular-nums">{gananciaPct}%</span>
+                      </LrrBadge>
                     </td>
                     <td>
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
                         defaultValue={p.stock ?? ''}
                         placeholder="∞"
-                        onBlur={e => {
+                        onBlur={(e) => {
                           const val = e.target.value
                           const num = val === '' ? null : Number(val)
-                          if (num !== p.stock) handleUpdate(p.id, 'actualizar_stock', 'stock', num as number)
+                          if (num !== p.stock) handleUpdate(p.id, 'actualizar_stock', 'stock', num)
                         }}
-                        className={`${styles.numInput} ${p.stock === 0 ? styles.dangerText : ''}`}
+                        className={`${styles.numInput} tabular-nums ${p.stock === 0 ? styles.dangerText : ''}`}
                       />
                     </td>
                   </tr>
@@ -238,11 +324,10 @@ export default function AdminInventarioClient({ role }: { role?: string }) {
               })}
             </tbody>
           </table>
-          {filtered.length === 0 && <div className={styles.empty}>No se encontraron productos.</div>}
         </div>
       )}
 
-      <ProductoModal 
+      <ProductoModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         producto={productoToEdit}

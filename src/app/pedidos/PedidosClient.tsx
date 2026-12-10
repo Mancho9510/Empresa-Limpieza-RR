@@ -2,45 +2,65 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useToast } from '@/components/ui/Toast'
+import {
+  Package,
+  Clock,
+  Truck,
+  CheckCircle2,
+  XCircle,
+  Search,
+  Star,
+  ArrowLeft,
+  Inbox,
+  Send,
+} from 'lucide-react'
+import {
+  LrrButton,
+  LrrCard,
+  LrrBadge,
+  LrrEmptyState,
+  LrrTextInput,
+  LrrTextArea,
+  useToast,
+} from '@/components/ui'
+import {
+  PAYMENT_METHOD_LABELS,
+  SHIPPING_FLOW_STEPS,
+} from '@/lib/constants/orders'
+import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
 import styles from './PedidosClient.module.css'
 
-// Orden de los estados del envío para la barra de progreso
-const ESTADOS_ENVIO = [
-  { key: 'Recibido',     label: 'Recibido',    icon: '📥' },
-  { key: 'En preparación', label: 'Preparando', icon: '📦' },
-  { key: 'En camino',   label: 'En camino',    icon: '🛵' },
-  { key: 'Entregado',   label: 'Entregado',    icon: '✅' },
-]
+const STEP_ICON = {
+  Recibido: Inbox,
+  'En preparación': Clock,
+  'En camino': Truck,
+  Entregado: CheckCircle2,
+} as const
 
-const ESTADOS_CANCELADO = ['Cancelado', 'CANCELADO']
+interface TrackingOrder {
+  id: number
+  fecha: string
+  total: number
+  pago: string
+  estado_pago: string
+  estado_envio: string
+  productos_json?: Array<{ id?: string; nombre: string; tamano?: string; qty?: number; cantidad?: number }>
+}
 
 function getStepIndex(estado: string): number {
-  const idx = ESTADOS_ENVIO.findIndex(e => e.key === estado)
-  return idx
+  const normalized = estado === 'Pendiente' ? 'Recibido' : estado === 'Enviado' ? 'En camino' : estado
+  return SHIPPING_FLOW_STEPS.findIndex((e) => e.key === normalized)
 }
 
-function getStatusColor(estado: string): string {
-  if (ESTADOS_CANCELADO.includes(estado)) return 'var(--color-error)'
-  switch (estado) {
-    case 'Entregado': return 'var(--color-success)'
-    case 'En camino': return 'var(--color-info)'
-    case 'En preparación': return 'var(--color-warning)'
-    default: return 'var(--text-tertiary)'
-  }
+function getStatusBadgeVariant(estado: string): 'danger' | 'success' | 'primary' | 'warning' | 'neutral' {
+  if (estado === 'Cancelado' || estado === 'CANCELADO') return 'danger'
+  if (estado === 'Entregado') return 'success'
+  if (estado === 'En camino' || estado === 'Enviado') return 'primary'
+  if (estado === 'En preparación') return 'warning'
+  return 'neutral'
 }
 
-function getPaymentLabel(pago: string): string {
-  const map: Record<string, string> = {
-    NEQUI: '💜 Nequi', DAVIPLATA: '❤️ Daviplata', BREB: '💙 Breb',
-    TRANSFERENCIA: '🏦 Transferencia', CONTRA_ENTREGA: '🚪 Contra entrega',
-    NEQUI_DAVIPLATA: '📱 Nequi / Daviplata',
-  }
-  return map[pago] || pago
-}
-
-// ── Formulario de reseña inline ──────────────────────────────
-function ReviewForm({ pedidoId, onSuccess }: { pedidoId?: number; onSuccess?: () => void }) {
+function ReviewForm({ onSuccess }: { onSuccess?: () => void }) {
   const [estrellas, setEstrellas] = useState(5)
   const [comentario, setComentario] = useState('')
   const [telefono, setTelefono] = useState('')
@@ -60,7 +80,7 @@ function ReviewForm({ pedidoId, onSuccess }: { pedidoId?: number; onSuccess?: ()
       const data = await res.json()
       if (data.ok) {
         setSent(true)
-        toast('¡Gracias por tu reseña! ✨', 'success')
+        toast('¡Gracias por tu reseña!', 'success')
         onSuccess?.()
       } else {
         toast(data.error || 'Error al enviar', 'error')
@@ -73,8 +93,8 @@ function ReviewForm({ pedidoId, onSuccess }: { pedidoId?: number; onSuccess?: ()
 
   if (sent) {
     return (
-      <div className={styles.reviewSent}>
-        <span>🌟</span>
+      <div className={styles.reviewSent} style={{ justifyContent: 'center' }}>
+        <CheckCircle2 size={20} color="var(--color-success)" />
         <p>¡Gracias por tu calificación! La compartiremos con otros clientes.</p>
       </div>
     )
@@ -82,52 +102,61 @@ function ReviewForm({ pedidoId, onSuccess }: { pedidoId?: number; onSuccess?: ()
 
   return (
     <form className={styles.reviewForm} onSubmit={handleSubmit}>
-      <p className={styles.reviewTitle}>⭐ Deja tu reseña</p>
-      
-      {/* Estrellas */}
+      <p className={styles.reviewTitle} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <Star size={16} color="var(--color-amber)" fill="var(--color-amber)" /> Deja tu reseña
+      </p>
+
       <div className={styles.starPicker}>
         {[1, 2, 3, 4, 5].map((s) => (
           <button
             key={s}
             type="button"
-            className={`${styles.star} ${s <= estrellas ? styles.starActive : ''}`}
             onClick={() => setEstrellas(s)}
             aria-label={`${s} estrellas`}
-          >★</button>
+            style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '2px' }}
+          >
+            <Star
+              size={24}
+              fill={s <= estrellas ? 'var(--color-amber)' : 'transparent'}
+              color={s <= estrellas ? 'var(--color-amber)' : 'var(--border-strong)'}
+            />
+          </button>
         ))}
-        <span className={styles.starLabel}>{estrellas} / 5</span>
+        <span className={`${styles.starLabel} tabular-nums`}>{estrellas} / 5</span>
       </div>
 
-      <textarea
-        className={styles.reviewTextarea}
+      <LrrTextArea
         placeholder="Cuéntanos tu experiencia con Limpieza RR..."
         value={comentario}
-        onChange={(e) => setComentario(e.target.value)}
+        onChange={setComentario}
         rows={3}
         maxLength={500}
         required
       />
 
-      <input
-        className={styles.reviewInput}
+      <LrrTextInput
         type="tel"
         placeholder="Tu teléfono (opcional, para verificar)"
         value={telefono}
-        onChange={(e) => setTelefono(e.target.value)}
+        onChange={setTelefono}
         maxLength={15}
       />
 
-      <button type="submit" className="btn btn-primary" disabled={loading} style={{ alignSelf: 'flex-end' }}>
-        {loading ? '⏳ Enviando...' : '✅ Enviar reseña'}
-      </button>
+      <LrrButton
+        type="submit"
+        loading={loading}
+        leftIcon={<Send size={15} />}
+        style={{ alignSelf: 'flex-end' }}
+      >
+        Enviar reseña
+      </LrrButton>
     </form>
   )
 }
 
-// ── Componente principal ──────────────────────────────────────
 export default function PedidosClient() {
   const [telefono, setTelefono] = useState('')
-  const [pedidos, setPedidos] = useState<any[]>([])
+  const [pedidos, setPedidos] = useState<TrackingOrder[]>([])
   const [searched, setSearched] = useState(false)
   const [loading, setLoading] = useState(false)
   const [expandedReview, setExpandedReview] = useState<number | null>(null)
@@ -135,11 +164,15 @@ export default function PedidosClient() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!telefono || telefono.length < 5) return
+    const clean = telefono.replace(/[^0-9]/g, '')
+    if (clean.length < 7) {
+      toast('Ingresa al menos 7 dígitos de tu teléfono', 'warning')
+      return
+    }
 
     setLoading(true)
     try {
-      const res = await fetch(`/api/pedidos/tracking?telefono=${telefono.replace(/[^0-9]/g, '')}`)
+      const res = await fetch(`/api/pedidos/tracking?telefono=${clean}`)
       const data = await res.json()
 
       if (data.ok) {
@@ -160,94 +193,112 @@ export default function PedidosClient() {
   return (
     <div className={styles.page}>
       <div className={`container ${styles.wrap}`}>
-
-        {/* ── Header ── */}
         <div className={styles.header}>
-          <Link href="/" className={styles.back}>← Volver a la tienda</Link>
-          <h1 className={styles.title}>📦 Rastrear mi pedido</h1>
+          <Link href="/" className={styles.back}>
+            <ArrowLeft size={15} /> Volver a la tienda
+          </Link>
+          <h1 className={styles.title} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '10px', width: '100%' }}>
+            <Package size={28} color="var(--color-primary)" /> Rastrear mi pedido
+          </h1>
           <p className={styles.subtitle}>
             Ingresa el número de WhatsApp con el que hiciste tu pedido para ver su estado en tiempo real.
           </p>
         </div>
 
-        {/* ── Buscador ── */}
         <form onSubmit={handleSearch} className={styles.searchForm}>
           <input
             type="tel"
             placeholder="Ej: 3001234567"
-            className={styles.searchInput}
+            className="form-input"
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
             required
             id="telefono-rastreo"
           />
-          <button type="submit" className="btn btn-primary" disabled={loading} id="btn-rastrear">
-            {loading ? '⏳ Buscando...' : '🔍 Rastrear'}
-          </button>
+          <LrrButton
+            type="submit"
+            loading={loading}
+            leftIcon={<Search size={16} />}
+            id="btn-rastrear"
+          >
+            Rastrear
+          </LrrButton>
         </form>
 
-        {/* ── Sin resultados ── */}
         {searched && pedidos.length === 0 && (
-          <div className={styles.empty}>
-            <span className={styles.emptyIcon}>🕵️</span>
-            <h3>No encontramos pedidos</h3>
-            <p>Verifica que el número sea el mismo con el que hiciste tu pedido.</p>
-            <Link href="/#productos" className="btn btn-primary" style={{ marginTop: '1rem' }}>
-              Hacer un pedido
-            </Link>
-          </div>
+          <LrrEmptyState
+            icon={<Search size={28} />}
+            title="No encontramos pedidos"
+            description="Verifica que el número sea el mismo con el que realizaste tu compra."
+            action={
+              <Link href="/#productos" className="btn btn-primary">
+                Hacer un pedido
+              </Link>
+            }
+          />
         )}
 
-        {/* ── Lista de pedidos ── */}
         <div className={styles.pedidosList}>
           {pedidos.map((p) => {
             const stepIdx = getStepIndex(p.estado_envio)
-            const isCancelled = ESTADOS_CANCELADO.includes(p.estado_envio)
+            const isCancelled = p.estado_envio === 'Cancelado' || p.estado_envio === 'CANCELADO'
             const isDelivered = p.estado_envio === 'Entregado'
-            const statusColor = getStatusColor(p.estado_envio)
 
             return (
-              <div key={p.id} className={styles.pedidoCard}>
-                {/* ── Cabecera del pedido ── */}
+              <LrrCard key={p.id} className={styles.pedidoCard} padding="24px">
                 <div className={styles.pedidoHeader}>
                   <div>
-                    <span className={styles.pedidoId}>Pedido #{p.id}</span>
+                    <span className={`${styles.pedidoId} tabular-nums`}>
+                      Pedido #{String(p.id).padStart(5, '0')}
+                    </span>
                     <span className={styles.pedidoDate}>
-                      {new Date(p.fecha).toLocaleDateString('es-CO', {
-                        weekday: 'long', day: 'numeric', month: 'long',
-                      })}
+                      {fmtDateCO(p.fecha, { weekday: true })}
                     </span>
                   </div>
                   <div className={styles.pedidoRight}>
-                    <span className={styles.pedidoTotal}>
-                      ${p.total?.toLocaleString('es-CO')}
+                    <span className={`${styles.pedidoTotal} tabular-nums`}>
+                      {fmtCOP(p.total)}
                     </span>
-                    <span className={styles.pedidoPago}>{getPaymentLabel(p.pago)}</span>
+                    <span className={styles.pedidoPago}>
+                      {PAYMENT_METHOD_LABELS[p.pago] || p.pago}
+                    </span>
                   </div>
                 </div>
 
-                {/* ── Estado actual ── */}
-                <div className={styles.estadoActual} style={{ color: statusColor }}>
-                  <span className={styles.estadoDot} style={{ background: statusColor }} />
-                  <strong>{isCancelled ? '❌ CANCELADO' : p.estado_envio.toUpperCase()}</strong>
+                <div>
+                  <LrrBadge
+                    variant={getStatusBadgeVariant(p.estado_envio)}
+                    icon={isCancelled ? <XCircle size={13} /> : <Truck size={13} />}
+                  >
+                    {isCancelled ? 'CANCELADO' : p.estado_envio.toUpperCase()}
+                  </LrrBadge>
                 </div>
 
-                {/* ── Barra de progreso (si no es cancelado) ── */}
                 {!isCancelled && (
                   <div className={styles.progressWrap}>
-                    {ESTADOS_ENVIO.map((step, idx) => {
+                    {SHIPPING_FLOW_STEPS.map((step, idx) => {
                       const done = idx <= stepIdx
                       const active = idx === stepIdx
+                      const StepIcon = STEP_ICON[step.key]
                       return (
                         <div key={step.key} className={styles.progressStep}>
-                          <div className={`${styles.progressCircle} ${done ? styles.progressDone : ''} ${active ? styles.progressActive : ''}`}>
-                            {done ? step.icon : <span className={styles.progressNum}>{idx + 1}</span>}
+                          <div
+                            className={`${styles.progressCircle} ${done ? styles.progressDone : ''} ${active ? styles.progressActive : ''}`}
+                            style={{ color: active ? '#FFFFFF' : done ? 'var(--color-primary)' : 'var(--text-tertiary)' }}
+                          >
+                            {done ? (
+                              <StepIcon size={18} />
+                            ) : (
+                              <span className={`${styles.progressNum} tabular-nums`}>{idx + 1}</span>
+                            )}
                           </div>
                           <span className={`${styles.progressLabel} ${done ? styles.progressLabelDone : ''}`}>
                             {step.label}
                           </span>
-                          {idx < ESTADOS_ENVIO.length - 1 && (
-                            <div className={`${styles.progressLine} ${idx < stepIdx ? styles.progressLineDone : ''}`} />
+                          {idx < SHIPPING_FLOW_STEPS.length - 1 && (
+                            <div
+                              className={`${styles.progressLine} ${idx < stepIdx ? styles.progressLineDone : ''}`}
+                            />
                           )}
                         </div>
                       )
@@ -255,50 +306,52 @@ export default function PedidosClient() {
                   </div>
                 )}
 
-                {/* ── Artículos ── */}
                 <div className={styles.articulos}>
-                  <strong className={styles.articulosTitle}>📦 Artículos:</strong>
+                  <strong className={styles.articulosTitle} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Package size={15} color="var(--color-primary)" /> Artículos
+                  </strong>
                   <ul className={styles.articulosList}>
-                    {p.productos_json?.map((item: any, i: number) => (
+                    {p.productos_json?.map((item, i) => (
                       <li key={i} className={styles.articuloItem}>
-                        <span>{item.emoji || '📦'}</span>
-                        <span>{item.nombre}{item.tamano ? ` (${item.tamano})` : ''}</span>
-                        <span className={styles.articuloQty}>×{item.qty || item.cantidad || 1}</span>
+                        <span>
+                          {item.nombre}
+                          {item.tamano ? ` (${item.tamano})` : ''}
+                        </span>
+                        <span className={`${styles.articuloQty} tabular-nums`}>
+                          ×{item.qty || item.cantidad || 1}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* ── Reseña (si entregado) ── */}
                 {isDelivered && (
                   <div className={styles.reviewSection}>
                     {expandedReview === p.id ? (
-                      <ReviewForm
-                        pedidoId={p.id}
-                        onSuccess={() => setExpandedReview(null)}
-                      />
+                      <ReviewForm onSuccess={() => setExpandedReview(null)} />
                     ) : (
-                      <button
-                        className={`btn btn-secondary btn-sm ${styles.reviewBtn}`}
+                      <LrrButton
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        leftIcon={<Star size={15} />}
                         onClick={() => setExpandedReview(p.id)}
                       >
-                        ⭐ Dejar una reseña
-                      </button>
+                        Dejar una reseña
+                      </LrrButton>
                     )}
                   </div>
                 )}
-              </div>
+              </LrrCard>
             )
           })}
         </div>
 
-        {/* ── Sección de reseña sin pedido ── */}
-        <div className={styles.generalReview}>
-          <h2 className={styles.generalTitle}>💬 ¿Ya compraste con nosotros?</h2>
+        <LrrCard className={styles.generalReview} padding="28px">
+          <h2 className={styles.generalTitle}>¿Ya compraste con nosotros?</h2>
           <p className={styles.generalSubtitle}>Comparte tu experiencia y ayuda a otros clientes</p>
           <ReviewForm />
-        </div>
-
+        </LrrCard>
       </div>
     </div>
   )

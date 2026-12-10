@@ -1,49 +1,71 @@
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { requireAdmin, requireSuperAdmin } from '@/lib/auth/session'
-import { ProductoSchema, ActualizarStockSchema, ActualizarPrecioSchema, ActualizarCostoSchema } from '@/lib/validators/schemas'
-
+import { requireAdmin, requireSuperAdmin, validateAdminSession } from '@/lib/auth/session'
+import {
+  ProductoSchema,
+  ProductoUpdateSchema,
+  ActualizarStockSchema,
+  ActualizarPrecioSchema,
+  ActualizarCostoSchema,
+} from '@/lib/validators/schemas'
 import { redis } from '@/lib/redis'
 
 const BUCKET = 'productos'
+
+export const PUBLIC_PRODUCT_COLUMNS =
+  'id, nombre, tamano, precio, categoria, destacado, emoji, descripcion, imagen, imagen2, imagen3, stock, created_at, updated_at'
+
+const CACHE_KEY_PUBLIC = 'catalogo_productos_public'
+const CACHE_KEY_ADMIN = 'catalogo_productos_admin'
 
 /**
  * Invalida la caché de productos en Redis.
  */
 async function invalidarCache() {
   if (redis) {
-    await redis.del('catalogo_productos')
+    await Promise.all([
+      redis.del(CACHE_KEY_PUBLIC),
+      redis.del(CACHE_KEY_ADMIN),
+      redis.del('catalogo_productos'),
+    ]).catch(() => {})
   }
 }
 
 /**
  * GET /api/productos
- * Lista todos los productos (público). Usa Caché en Redis.
+ * Público: devuelve catálogo sin columna `costo`.
+ * Admin autenticado: devuelve catálogo completo incluyendo `costo`.
  */
 export async function GET() {
   try {
-    const cacheKey = 'catalogo_productos'
-    const cached = redis ? await redis.get(cacheKey) : null
-    if (cached) {
-      return Response.json({ ok: true, data: cached, cached: true })
+    const session = await validateAdminSession()
+    const isAdmin = Boolean(session && ['admin', 'superadmin'].includes(session.role))
+    const cacheKey = isAdmin ? CACHE_KEY_ADMIN : CACHE_KEY_PUBLIC
+
+    if (redis) {
+      const cached = await redis.get(cacheKey).catch(() => null)
+      if (cached) {
+        const parsed = typeof cached === 'string' ? JSON.parse(cached) : cached
+        return Response.json({ ok: true, data: parsed, cached: true })
+      }
     }
 
     const supabase = createAdminClient()
+    const columns = isAdmin ? '*' : PUBLIC_PRODUCT_COLUMNS
 
     const { data, error } = await supabase
       .from('productos')
-      .select('*')
+      .select(columns)
       .order('categoria', { ascending: true })
       .order('nombre', { ascending: true })
 
     if (error) throw error
 
-    // Caché por 5 minutos
-    if (redis) {
-      await redis.set(cacheKey, JSON.stringify(data), { ex: 300 })
+    if (redis && data) {
+      await redis.set(cacheKey, JSON.stringify(data), { ex: 300 }).catch(() => {})
     }
 
-    return Response.json({ ok: true, data })
+    return Response.json({ ok: true, data: data || [] })
   } catch (err) {
     console.error('Error fetching productos:', err)
     return Response.json(
@@ -56,7 +78,7 @@ export async function GET() {
 /**
  * POST /api/productos
  * - accion: "crear" | "actualizar_stock" | "actualizar_precio" | "actualizar_costo" | "eliminar" | "editar"
- * - "actualizar_precio" y "actualizar_costo" requieren superadmin
+ * - "actualizar_precio", "actualizar_costo" y "eliminar" requieren superadmin
  */
 export async function POST(request: NextRequest) {
   try {
@@ -64,8 +86,7 @@ export async function POST(request: NextRequest) {
     const accion = body.accion || 'crear'
     const supabase = createAdminClient()
 
-    // Precio y costo solo para superadmin
-    if (accion === 'actualizar_precio' || accion === 'actualizar_costo') {
+    if (accion === 'actualizar_precio' || accion === 'actualizar_costo' || accion === 'eliminar') {
       await requireSuperAdmin()
     } else {
       await requireAdmin()
@@ -77,7 +98,10 @@ export async function POST(request: NextRequest) {
       case 'crear': {
         const parsed = ProductoSchema.safeParse(body)
         if (!parsed.success) {
-          return Response.json({ ok: false, error: 'Datos inválidos', details: parsed.error.flatten() }, { status: 400 })
+          return Response.json(
+            { ok: false, error: 'Datos inválidos', details: parsed.error.flatten() },
+            { status: 400 }
+          )
         }
         const { data, error } = await supabase
           .from('productos')
@@ -90,16 +114,27 @@ export async function POST(request: NextRequest) {
       }
 
       case 'editar': {
-        // Edición completa — si incluye precio/costo, requiere superadmin
-        const { id, ...campos } = body
-        if (!id) return Response.json({ ok: false, error: 'ID requerido' }, { status: 400 })
-        if ((campos.precio !== undefined || campos.costo !== undefined)) {
+        const { id, ...rawFields } = body
+        delete rawFields.accion
+        if (!id) {
+          return Response.json({ ok: false, error: 'ID requerido' }, { status: 400 })
+        }
+
+        const parsed = ProductoUpdateSchema.safeParse(rawFields)
+        if (!parsed.success) {
+          return Response.json(
+            { ok: false, error: 'Datos de actualización inválidos', details: parsed.error.flatten() },
+            { status: 400 }
+          )
+        }
+
+        if (parsed.data.precio !== undefined || parsed.data.costo !== undefined) {
           await requireSuperAdmin()
         }
-        const { accion: _a, ...updateData } = campos
+
         const { data, error } = await supabase
           .from('productos')
-          .update(updateData)
+          .update(parsed.data)
           .eq('id', id)
           .select()
           .single()
@@ -109,7 +144,6 @@ export async function POST(request: NextRequest) {
       }
 
       case 'eliminar': {
-        await requireSuperAdmin()
         const { id } = body
         if (!id) return Response.json({ ok: false, error: 'ID requerido' }, { status: 400 })
         const { error } = await supabase.from('productos').delete().eq('id', id)
@@ -120,10 +154,11 @@ export async function POST(request: NextRequest) {
       case 'actualizar_stock': {
         const parsed = ActualizarStockSchema.safeParse(body)
         if (!parsed.success) {
-          return Response.json({ ok: false, error: 'Datos inválidos' }, { status: 400 })
+          return Response.json({ ok: false, error: 'Datos de stock inválidos' }, { status: 400 })
         }
         const qty = parsed.data.qty || 1
-        let error
+        let error = null
+
         if (parsed.data.operacion === 'restar') {
           const res = await supabase.rpc('decrement_stock', { product_id: parsed.data.id, qty })
           error = res.error
@@ -131,8 +166,10 @@ export async function POST(request: NextRequest) {
           const res = await supabase.rpc('increment_stock', { product_id: parsed.data.id, qty })
           error = res.error
         } else {
-          // Set directo
-          const res = await supabase.from('productos').update({ stock: parsed.data.stock }).eq('id', parsed.data.id)
+          const res = await supabase
+            .from('productos')
+            .update({ stock: parsed.data.stock })
+            .eq('id', parsed.data.id)
           error = res.error
         }
         if (error) throw error
@@ -142,7 +179,10 @@ export async function POST(request: NextRequest) {
       case 'actualizar_precio': {
         const parsed = ActualizarPrecioSchema.safeParse(body)
         if (!parsed.success) {
-          return Response.json({ ok: false, error: 'Datos de precio inválidos', details: parsed.error.flatten() }, { status: 400 })
+          return Response.json(
+            { ok: false, error: 'Datos de precio inválidos', details: parsed.error.flatten() },
+            { status: 400 }
+          )
         }
         const { error } = await supabase
           .from('productos')
@@ -155,7 +195,10 @@ export async function POST(request: NextRequest) {
       case 'actualizar_costo': {
         const parsed = ActualizarCostoSchema.safeParse(body)
         if (!parsed.success) {
-          return Response.json({ ok: false, error: 'Datos de costo inválidos', details: parsed.error.flatten() }, { status: 400 })
+          return Response.json(
+            { ok: false, error: 'Datos de costo inválidos', details: parsed.error.flatten() },
+            { status: 400 }
+          )
         }
         const { error } = await supabase
           .from('productos')
@@ -179,8 +222,7 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * PUT /api/productos/imagen — Upload de imagen a Supabase Storage
- * Body: multipart/form-data con campo "file" y "productoId" (opcional)
+ * PUT /api/productos — Upload de imagen a Supabase Storage
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -189,18 +231,16 @@ export async function PUT(request: NextRequest) {
 
     const formData = await request.formData()
     const file = formData.get('file') as File | null
-    const slot = (formData.get('slot') as string) || '1' // '1', '2' o '3'
+    const slot = (formData.get('slot') as string) || '1'
 
     if (!file) {
       return Response.json({ ok: false, error: 'No se recibió ningún archivo' }, { status: 400 })
     }
 
-    // Validar tipo MIME
     if (!file.type.startsWith('image/')) {
       return Response.json({ ok: false, error: 'El archivo debe ser una imagen' }, { status: 400 })
     }
 
-    // Validar tamaño (máx 5 MB)
     if (file.size > 5 * 1024 * 1024) {
       return Response.json({ ok: false, error: 'La imagen no puede superar 5 MB' }, { status: 400 })
     }
