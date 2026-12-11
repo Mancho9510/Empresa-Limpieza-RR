@@ -25,8 +25,12 @@ interface HeroProps {
 }
 
 export default function Hero({ productos = [] }: HeroProps) {
-  const withImage = productos.filter((p) => p.imagen)
-  const withoutImage = productos.filter((p) => !p.imagen)
+  const inStockProducts = productos.filter(
+    (p) => p.stock === null || p.stock === undefined || p.stock > 0
+  )
+  const pool = inStockProducts.length > 0 ? inStockProducts : productos
+  const withImage = pool.filter((p) => p.imagen)
+  const withoutImage = pool.filter((p) => !p.imagen)
   const carouselProducts = [...withImage, ...withoutImage].slice(0, 8)
   const { items, addItem, updateQty } = useCart()
   const { toast } = useToast()

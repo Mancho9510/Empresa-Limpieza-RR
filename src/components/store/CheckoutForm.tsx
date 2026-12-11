@@ -47,7 +47,17 @@ interface CheckoutFormProps {
 }
 
 export default function CheckoutForm({ onSuccess, layout = 'drawer' }: CheckoutFormProps) {
-  const { items, total, subtotal, discount, coupon, clearCart } = useCart()
+  const {
+    items,
+    total,
+    subtotal,
+    discount,
+    coupon,
+    hasFreeShipping,
+    freeShippingRemaining,
+    freeShippingThreshold,
+    clearCart,
+  } = useCart()
   const { toast } = useToast()
   const router = useRouter()
 
@@ -300,7 +310,16 @@ export default function CheckoutForm({ onSuccess, layout = 'drawer' }: CheckoutF
             placeholder="— Selecciona tu zona —"
             searchable={false}
           />
-          <p className={styles.hint}>El costo de envío se coordinará por WhatsApp.</p>
+          {hasFreeShipping ? (
+            <p className={styles.hint} style={{ color: 'var(--color-success)', fontWeight: 700 }}>
+              ¡Tu pedido supera {fmtCOP(freeShippingThreshold)} COP y cuenta con envío GRATIS en Bogotá!
+            </p>
+          ) : (
+            <p className={styles.hint}>
+              Envío gratis desde {fmtCOP(freeShippingThreshold)} COP (te faltan{' '}
+              {fmtCOP(freeShippingRemaining)} COP). De lo contrario, el costo de envío se coordina por WhatsApp.
+            </p>
+          )}
         </fieldset>
 
         <fieldset className={styles.fieldset}>
@@ -381,11 +400,17 @@ export default function CheckoutForm({ onSuccess, layout = 'drawer' }: CheckoutF
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Truck size={14} /> Envío
           </span>
-          <span className={styles.shippingNote}>A convenir</span>
+          {hasFreeShipping ? (
+            <span style={{ color: 'var(--color-success)', fontWeight: 800 }}>GRATIS</span>
+          ) : (
+            <span className={styles.shippingNote}>A convenir</span>
+          )}
         </div>
         <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
           <span>Total a pagar</span>
-          <span className="tabular-nums">{fmtCOP(total)} + envío</span>
+          <span className="tabular-nums">
+            {hasFreeShipping ? `${fmtCOP(total)} COP` : `${fmtCOP(total)} + envío`}
+          </span>
         </div>
 
         <LrrButton

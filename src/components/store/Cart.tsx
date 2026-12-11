@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import Image from 'next/image'
 import {
   ShoppingCart,
   Trash2,
@@ -10,10 +11,17 @@ import {
   Minus,
   X,
   Package,
+  Truck,
+  Sparkles,
 } from 'lucide-react'
 import { useCart } from '@/lib/store/cart-store'
-import { LrrButton, LrrEmptyState, useToast } from '@/components/ui'
-import { validarCupon } from '@/lib/store/api-client'
+import { LrrButton, LrrEmptyState, WhatsAppIcon, useToast } from '@/components/ui'
+import {
+  fetchProductos,
+  validarCupon,
+  type ProductoAPI,
+} from '@/lib/store/api-client'
+import { buildCartWhatsAppUrl } from '@/lib/config/brand'
 import { fmtCOP } from '@/lib/utils/format'
 import styles from './Cart.module.css'
 
@@ -31,6 +39,10 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
     subtotal,
     discount,
     total,
+    freeShippingRemaining,
+    freeShippingProgress,
+    hasFreeShipping,
+    addItem,
     updateQty,
     removeItem,
     applyCoupon,
@@ -40,6 +52,49 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
   const { toast } = useToast()
   const [couponCode, setCouponCode] = useState('')
   const [applying, setApplying] = useState(false)
+  const [catalog, setCatalog] = useState<ProductoAPI[]>([])
+  const loadedCatalogRef = useRef(false)
+
+  useEffect(() => {
+    if (!isOpen || loadedCatalogRef.current) return
+    loadedCatalogRef.current = true
+    let cancelled = false
+    fetchProductos()
+      .then((res) => {
+        if (!cancelled && res.ok && Array.isArray(res.data)) {
+          setCatalog(res.data)
+        }
+      })
+      .catch(() => {
+        loadedCatalogRef.current = false
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen])
+
+  const crossSellProducts = useMemo(() => {
+    if (catalog.length === 0 || items.length === 0) return []
+    const inCartIds = new Set(items.map((i) => i.id))
+    const candidates = catalog.filter(
+      (p) =>
+        !inCartIds.has(p.id) &&
+        (p.stock === null || p.stock === undefined || p.stock > 0)
+    )
+
+    return candidates
+      .sort((a, b) => {
+        if (!hasFreeShipping && freeShippingRemaining > 0) {
+          const diffA = Math.abs(a.precio - freeShippingRemaining)
+          const diffB = Math.abs(b.precio - freeShippingRemaining)
+          if (a.destacado !== b.destacado) return a.destacado ? -1 : 1
+          return diffA - diffB
+        }
+        if (a.destacado !== b.destacado) return a.destacado ? -1 : 1
+        return a.precio - b.precio
+      })
+      .slice(0, 4)
+  }, [catalog, items, hasFreeShipping, freeShippingRemaining])
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) return
@@ -59,7 +114,26 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
     setApplying(false)
   }
 
+  const handleCrossSellAdd = (p: ProductoAPI) => {
+    addItem({
+      id: p.id,
+      nombre: p.nombre,
+      tamano: p.tamano,
+      precio: p.precio,
+      emoji: p.emoji,
+      imagen: p.imagen,
+    })
+    toast(`${p.nombre} agregado al carrito`, 'success')
+  }
+
   if (!isOpen) return null
+
+  const whatsappOrderUrl = buildCartWhatsAppUrl(items, {
+    subtotal,
+    discount,
+    total,
+    couponCode: coupon?.code,
+  })
 
   return (
     <>
@@ -93,30 +167,56 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
           </div>
         ) : (
           <>
+            {/* Free shipping progress bar */}
+            <div
+              className={`${styles.shippingProgress} ${
+                hasFreeShipping ? styles.shippingProgressUnlocked : ''
+              }`}
+            >
+              <div className={styles.shippingMsg}>
+                <Truck size={15} />
+                {hasFreeShipping ? (
+                  <span>
+                    ¡Tienes <strong>envío GRATIS</strong> en Bogotá!
+                  </span>
+                ) : (
+                  <span>
+                    Te faltan <strong className="tabular-nums">{fmtCOP(freeShippingRemaining)}</strong> para{' '}
+                    <strong>envío gratis</strong>
+                  </span>
+                )}
+              </div>
+              <div className={styles.shippingTrack}>
+                <div
+                  className={styles.shippingFill}
+                  style={{ width: `${freeShippingProgress}%` }}
+                />
+              </div>
+            </div>
+
             <div className={styles.items}>
               {items.map((item) => (
                 <div key={item.id} className={styles.item}>
                   <div className={styles.itemInfo}>
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        background: 'var(--bg-secondary)',
-                        border: '1px solid var(--border-default)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'var(--color-primary)',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Package size={18} />
+                    <div className={styles.itemThumb}>
+                      {item.imagen ? (
+                        <Image
+                          src={item.imagen}
+                          alt={item.nombre}
+                          fill
+                          style={{ objectFit: 'contain', padding: '4px' }}
+                          sizes="48px"
+                        />
+                      ) : (
+                        <Package size={20} color="var(--color-primary)" />
+                      )}
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <p className={styles.itemName}>{item.nombre}</p>
                       {item.tamano && <p className={styles.itemSize}>{item.tamano}</p>}
-                      <p className={`${styles.itemPrice} tabular-nums`}>{fmtCOP(item.precio)}</p>
+                      <p className={`${styles.itemPrice} tabular-nums`}>
+                        {fmtCOP(item.precio)}
+                      </p>
                     </div>
                   </div>
                   <div className={styles.itemActions}>
@@ -151,6 +251,49 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
                   </div>
                 </div>
               ))}
+
+              {/* Cross-sell suggestions */}
+              {crossSellProducts.length > 0 && (
+                <div className={styles.crossSellSection}>
+                  <p className={styles.crossSellTitle}>
+                    <Sparkles size={13} color="var(--color-primary)" />
+                    Complementa tu pedido
+                  </p>
+                  <div className={styles.crossSellList}>
+                    {crossSellProducts.map((p) => (
+                      <div key={p.id} className={styles.crossSellCard}>
+                        <div className={styles.crossSellImg}>
+                          {p.imagen ? (
+                            <Image
+                              src={p.imagen}
+                              alt={p.nombre}
+                              fill
+                              style={{ objectFit: 'contain', padding: '3px' }}
+                              sizes="44px"
+                            />
+                          ) : (
+                            <Package size={18} color="var(--color-primary)" />
+                          )}
+                        </div>
+                        <div className={styles.crossSellMeta}>
+                          <span className={styles.crossSellName}>{p.nombre}</span>
+                          <span className={`${styles.crossSellPrice} tabular-nums`}>
+                            {fmtCOP(p.precio)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.crossSellAdd}
+                          aria-label={`Agregar ${p.nombre}`}
+                          onClick={() => handleCrossSellAdd(p)}
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className={styles.couponSection}>
@@ -202,9 +345,17 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
                   <span className="tabular-nums">-{fmtCOP(discount)}</span>
                 </div>
               )}
+              <div className={styles.totalRow}>
+                <span>Envío</span>
+                {hasFreeShipping ? (
+                  <span className={styles.freeShipBadge}>¡GRATIS!</span>
+                ) : (
+                  <span>A convenir</span>
+                )}
+              </div>
               <div className={`${styles.totalRow} ${styles.totalFinal}`}>
                 <span>Total</span>
-                <span className="tabular-nums">{fmtCOP(total)}</span>
+                <span className="tabular-nums">{fmtCOP(total)} COP</span>
               </div>
             </div>
 
@@ -218,6 +369,17 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
               >
                 Finalizar compra
               </LrrButton>
+              <a
+                href={whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-whatsapp btn-sm"
+                style={{ width: '100%', justifyContent: 'center' }}
+                id="cart-whatsapp-order"
+              >
+                <WhatsAppIcon size={16} />
+                Pedir este carrito por WhatsApp
+              </a>
               <LrrButton variant="ghost" size="sm" fullWidth onClick={clearCart}>
                 Vaciar carrito
               </LrrButton>

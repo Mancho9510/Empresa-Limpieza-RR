@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useCallback, useSyncExternalStore, type ReactNode } from 'react'
+import { FREE_SHIPPING_MIN } from '@/lib/config/brand'
 
 /**
  * Cart Store — Limpieza RR
@@ -29,7 +30,11 @@ interface CartContextValue {
   subtotal: number
   discount: number
   total: number
-  addItem: (item: Omit<CartItem, 'qty'>) => void
+  freeShippingThreshold: number
+  freeShippingRemaining: number
+  freeShippingProgress: number
+  hasFreeShipping: boolean
+  addItem: (item: Omit<CartItem, 'qty'>, qty?: number) => void
   removeItem: (id: string) => void
   updateQty: (id: string, qty: number) => void
   clearCart: () => void
@@ -90,19 +95,20 @@ export function useCart() {
 export function CartProvider({ children }: { children: ReactNode }) {
   const cart = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
-  const addItem = useCallback((item: Omit<CartItem, 'qty'>) => {
+  const addItem = useCallback((item: Omit<CartItem, 'qty'>, qty: number = 1) => {
+    const safeQty = Number.isFinite(qty) && qty >= 1 ? Math.floor(qty) : 1
     const existing = state.items.find((i) => i.id === item.id)
     if (existing) {
       state = {
         ...state,
         items: state.items.map((i) =>
-          i.id === item.id ? { ...i, qty: i.qty + 1 } : i
+          i.id === item.id ? { ...i, qty: i.qty + safeQty } : i
         ),
       }
     } else {
       state = {
         ...state,
-        items: [...state.items, { ...item, qty: 1 }],
+        items: [...state.items, { ...item, qty: safeQty }],
       }
     }
     emitChange()
@@ -156,6 +162,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const total = Math.max(0, subtotal - discount)
+  const freeShippingThreshold = FREE_SHIPPING_MIN
+  const freeShippingRemaining = Math.max(0, freeShippingThreshold - subtotal)
+  const freeShippingProgress = Math.min(
+    100,
+    Math.round((subtotal / freeShippingThreshold) * 100)
+  )
+  const hasFreeShipping = subtotal >= freeShippingThreshold
 
   return (
     <CartContext.Provider
@@ -166,6 +179,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         subtotal,
         discount,
         total,
+        freeShippingThreshold,
+        freeShippingRemaining,
+        freeShippingProgress,
+        hasFreeShipping,
         addItem,
         removeItem,
         updateQty,
