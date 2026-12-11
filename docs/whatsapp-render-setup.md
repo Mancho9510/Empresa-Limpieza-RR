@@ -1,72 +1,98 @@
-# Guía de Configuración: Centro WhatsApp (QR en Render + Meta Business)
+# Guía Paso a Paso para Desplegar en Render (WhatsApp QR + Supabase)
 
-Esta guía te explica paso a paso cómo activar la mensajería instantánea hacia **clientes, personas y grupos de WhatsApp**, las **plantillas automáticas** y el cambio futuro a **Meta Business Cloud API**.
+> **¿Por qué salió el error `No public image found`?**
+> Porque Evolution API v2 movió su repositorio oficial de Docker Hub a **`evoapicloud/evolution-api:latest`** (la ruta antigua `atendai/evolution-api:...` ya no está disponible públicamente).
+>
+> **¿Puedo usar mi mismo Supabase como base de datos?**
+> **¡Sí!** No necesitas crear una base de datos aparte en Render. Puedes usar tu mismo proyecto de Supabase creando un esquema separado (`?schema=evolution`) para que no se mezcle con las tablas de tu tienda.
 
 ---
 
-## Paso 1: Ejecutar la migración SQL en Supabase
+## Escenario A (Recomendado): Desplegar Evolution API (WhatsApp QR) en Render usando tu Supabase
 
-1. Abre tu proyecto en **Supabase Dashboard** → **SQL Editor**.
+*(Usa esto si tu tienda web `limpieza-rr-v2` corre en Vercel o en otro hosting y solo quieres el conector de WhatsApp QR + Grupos en Render).*
+
+### 1. Ejecutar la migración SQL en Supabase
+1. Abre **Supabase Dashboard** → **SQL Editor**.
 2. Copia y ejecuta todo el contenido de `supabase/migrations/004_whatsapp_center.sql`.
-3. Esto crea las tablas `whatsapp_config`, `whatsapp_groups`, `whatsapp_templates` (con 9 plantillas listas en COP) y `whatsapp_messages`.
+   - Esto crea las tablas del Centro WhatsApp en tu tienda **y también crea el esquema `evolution`** en tu mismo Postgres de Supabase.
 
----
+### 2. Obtener la URL de conexión de tu Supabase (Session Pooler)
+1. En tu proyecto de **Supabase Dashboard**, haz clic arriba en el botón **Connect** (o ve a **Project Settings → Database**).
+2. En **Method**, selecciona **Session pooler** (puerto **`5432`**, compatible con IPv4 de Render y con las migraciones internas de Evolution API — *no uses el puerto 6543 de Transaction pooler*).
+3. Copia la cadena **URI**, reemplaza `[YOUR-PASSWORD]` por la contraseña de tu base de datos Supabase *(si tiene caracteres especiales como `@` o `#`, codifícalos en URL, ej. `@` → `%40`)* y agrega **`?schema=evolution`** al final.
+   - Debe verse así:
+     `postgresql://postgres.TU_PROJECT_REF:TU_PASSWORD@aws-0-us-east-1.pooler.supabase.com:5432/postgres?schema=evolution`
 
-## Paso 2: Desplegar Evolution API en Render (Conector QR)
+### 3. Crear el servicio Docker de Evolution API en Render
+1. Entra a [dashboard.render.com](https://dashboard.render.com) → **New +** → **Web Service**.
+2. En **Source**, selecciona **Existing Image** *(NO conectes el repositorio `limpieza-rr-v2`)*.
+3. En **Image URL**, pega exactamente:
+   ```text
+   evoapicloud/evolution-api:latest
+   ```
+   *(Si prefieres probar sin prefijo o con prefijo: `evoapicloud/evolution-api:latest` o `docker.io/evoapicloud/evolution-api:latest` funcionan igual en Render).*
+4. Nombre del servicio: `limpiezarr-evolution-api`.
+5. Plan: **Starter** (el plan Free se suspende por inactividad y desconecta la sesión de WhatsApp; para pruebas rápidas funciona, para operación diaria usa Starter).
+6. En **Environment Variables**, agrega estas variables:
 
-1. Sube este repositorio a GitHub (o crea un nuevo **Blueprint** en [Render](https://dashboard.render.com) apuntando a `deploy/render-evolution/render.yaml`).
-   - *Alternativa manual*: crea un **PostgreSQL** en Render y un **Web Service** con imagen Docker `docker.io/atendai/evolution-api:v2.2.3`, asignando las variables del archivo `render.yaml`.
-2. Revisa que `SERVER_URL` coincida con la URL real que te asigne Render (por ejemplo `https://limpiezarr-evolution-api.onrender.com`).
-3. Copia el valor de `AUTHENTICATION_API_KEY` desde la pestaña **Environment** de tu servicio en Render.
+| Key | Value |
+| --- | --- |
+| `SERVER_PORT` | `8080` |
+| `SERVER_URL` | `https://limpiezarr-evolution-api.onrender.com` *(cámbialo si usaste otro nombre)* |
+| `AUTHENTICATION_TYPE` | `apikey` |
+| `AUTHENTICATION_API_KEY` | Inventa una clave larga segura (ej: `lrr_wa_9f83a7c2e1b4d509`) |
+| `DATABASE_PROVIDER` | `postgresql` |
+| `DATABASE_CONNECTION_URI` | Pega la URL de Supabase del Paso 2 (terminada en `?schema=evolution`) |
+| `DATABASE_CONNECTION_CLIENT_NAME` | `evolution_exchange` |
+| `DEL_INSTANCE` | `false` |
+| `CONFIG_SESSION_PHONE_CLIENT` | `Limpieza RR` |
+| `CONFIG_SESSION_PHONE_NAME` | `Chrome` |
+| `QRCODE_LIMIT` | `30` |
+| `CACHE_LOCAL_ENABLED` | `true` |
+| `CACHE_REDIS_ENABLED` | `false` |
 
----
+7. Haz clic en **Deploy Web Service**.
 
-## Paso 3: Conectar y escanear el Código QR en Limpieza RR
-
-1. Entra al panel admin: **`/admin/whatsapp`** → pestaña **Conexión QR / Meta**.
-2. Selecciona **Conector QR (Render)**.
-3. Ingresa:
-   - **URL de Evolution API en Render**: tu URL `https://...onrender.com`
-   - **API Key global**: la `AUTHENTICATION_API_KEY` de Render
-   - **Nombre de instancia**: `limpiezarr` (o el que prefieras)
+### 4. Conectar y escanear el QR desde tu Panel Admin
+1. Abre tu tienda en `/admin/whatsapp` → pestaña **Conexión QR / Meta**.
+2. Elige **Conector QR (Render)**.
+3. Llena los 3 campos:
+   - **URL de Evolution API en Render**: la URL pública de tu servicio en Render (ej. `https://limpiezarr-evolution-api.onrender.com`).
+   - **API Key global**: la misma `AUTHENTICATION_API_KEY` del paso 3.
+   - **Nombre de instancia**: `limpiezarr`.
 4. Haz clic en **Guardar Configuración**.
 5. Haz clic en **Generar QR** y escanéalo desde tu celular:
    - WhatsApp → **Dispositivos vinculados** → **Vincular un dispositivo**.
-6. Presiona **Verificar conexión** para confirmar el estado **Conectado ✓**.
+6. Presiona **Verificar conexión** para confirmar el estado **Conectado**.
+
+### 5. Configurar Webhook (respuestas entrantes) y Grupos
+1. En **Conexión QR / Meta**, copia tu **Webhook URL** (`https://tu-dominio.com/api/whatsapp/webhook`).
+2. Entra a `https://tu-servicio.onrender.com/manager`, inicia sesión con tu `AUTHENTICATION_API_KEY`, entra a la instancia `limpiezarr` → **Webhooks**, pega la URL y marca el evento `MESSAGES_UPSERT`.
+3. En `/admin/whatsapp` → pestaña **Grupos**, presiona **Sincronizar desde WhatsApp** y vincula tus grupos (`Domicilios y Bodega`, `Administración y Pagos`, `Clientes y Conjuntos`).
+4. En **Plantillas**, enciende los switches de **Envío automático** y activa **Automatización ACTIVA**.
 
 ---
 
-## Paso 4: Configurar el Webhook para recibir respuestas entrantes
+## Escenario B: Si también quieres alojar la tienda Next.js (`limpieza-rr-v2`) en Render
 
-1. En `/admin/whatsapp` → **Conexión QR / Meta**, copia la **Webhook URL** (por ejemplo `https://limpiezarr.com/api/whatsapp/webhook`).
-2. Si configuraste un **Secreto Webhook** opcional en Limpieza RR, agrégalo como `?secret=TU_SECRETO` o en el header `x-webhook-secret`.
-3. En tu panel de Evolution API (`https://tu-servicio.onrender.com/manager`) entra a tu instancia `limpiezarr` → **Webhooks**:
-   - Activa el Webhook, pega la URL y marca el evento `MESSAGES_UPSERT`.
-4. Desde ese momento, las respuestas de clientes y mensajes de grupos aparecerán en la pestaña **Mensajería** dentro de **Historial de Mensajes**.
-
----
-
-## Paso 5: Sincronizar Grupos y Activar Plantillas Automáticas
-
-1. Ve a `/admin/whatsapp` → pestaña **Grupos**.
-2. Haz clic en **Sincronizar desde WhatsApp**.
-3. Vincula con 1 clic los grupos reales de tu cuenta a:
-   - **Domicilios y Bodega** (`domicilios`)
-   - **Administración y Pagos** (`pagos`)
-   - **Clientes y Conjuntos** (`difusion`)
-4. Ve a la pestaña **Plantillas**:
-   - Edita el texto de cualquier plantilla si deseas ajustarlo (puedes insertar variables como `{nombre}`, `{pedido_id}`, `{total}`, `{productos}`, `{direccion}`, `{link_resena}`).
-   - Enciende el switch **Envío automático** en las plantillas que quieras automatizar (ej. nuevo pedido, pago validado, pedido en camino, pedido entregado).
-   - Activa el switch superior **Automatización ACTIVA**.
+Si además quieres desplegar el repositorio `limpieza-rr-v2` como Web Service en Render:
+- **Build Command:** `npm install && npm run build`
+- **Start Command:** `npm start`
+- **Environment Variables obligatorias:**
+  - `SESSION_SECRET`: clave secreta aleatoria de 32+ caracteres
+  - `NEXT_PUBLIC_SUPABASE_URL`: URL de tu proyecto Supabase
+  - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Anon Key de Supabase
+  - `SUPABASE_SERVICE_ROLE_KEY`: Service Role Key de Supabase
+  - `NEXT_PUBLIC_SITE_URL`: URL pública de tu app en Render
+  - `NEXT_PUBLIC_WA_NUMBER`: `573228230206`
+  - `ALLOWED_ORIGINS`: tu URL de Render y `https://limpiezarr.com`
 
 ---
 
-## Paso 6: Migrar en el futuro a Meta Business Cloud API
+## Paso futuro: Migrar a Meta Business Cloud API
 
-Cuando quieras pasar tus notificaciones 1-a-1 con clientes a la API oficial de Meta Business:
-
-1. Crea una app en [Meta for Developers](https://developers.facebook.com/) con el producto **WhatsApp**.
-2. En `/admin/whatsapp` → **Conexión QR / Meta**, cambia la tarjeta seleccionada a **Meta Business API**.
-3. Pega tu **Phone Number ID**, **Access Token permanente** y **Verify Token**.
-4. Configura el Webhook en Meta apuntando a `https://limpiezarr.com/api/whatsapp/webhook` usando el mismo **Verify Token**.
-5. Guarda y verifica el estado. *(Nota: Meta Cloud API oficial no soporta envío a grupos tradicionales; para grupos debes mantener Evolution API).*
+1. Ve a `/admin/whatsapp` → **Conexión QR / Meta**.
+2. Selecciona **Meta Business API**.
+3. Ingresa **Phone Number ID**, **Access Token permanente** y **Verify Token**.
+4. Configura el Webhook en Meta Developers apuntando a `https://tu-dominio.com/api/whatsapp/webhook` con ese mismo **Verify Token**.

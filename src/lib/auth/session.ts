@@ -7,15 +7,16 @@ import { cookies } from 'next/headers'
  * JWT-based stateless sessions stored in HttpOnly cookies.
  */
 
-const SESSION_SECRET = process.env.SESSION_SECRET
 const COOKIE_NAME = 'lrr_admin_session'
 const SESSION_DURATION_DAYS = 7
 
-if (!SESSION_SECRET && process.env.NODE_ENV === 'production') {
-  throw new Error('SESSION_SECRET environment variable is required in production')
+function getEncodedKey(): Uint8Array {
+  const secret = process.env.SESSION_SECRET
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET environment variable is required in production')
+  }
+  return new TextEncoder().encode(secret || 'dev-secret-change-me-in-production')
 }
-
-const encodedKey = new TextEncoder().encode(SESSION_SECRET || 'dev-secret-change-me-in-production')
 
 export interface AdminSessionPayload extends JWTPayload {
   userId: string
@@ -30,7 +31,7 @@ export async function encrypt(payload: AdminSessionPayload): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DURATION_DAYS}d`)
-    .sign(encodedKey)
+    .sign(getEncodedKey())
 }
 
 /**
@@ -38,7 +39,7 @@ export async function encrypt(payload: AdminSessionPayload): Promise<string> {
  */
 export async function decrypt(token: string): Promise<AdminSessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, encodedKey, {
+    const { payload } = await jwtVerify(token, getEncodedKey(), {
       algorithms: ['HS256'],
     })
     return payload as AdminSessionPayload

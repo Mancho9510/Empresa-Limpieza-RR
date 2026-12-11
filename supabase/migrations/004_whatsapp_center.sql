@@ -199,3 +199,6 @@ ALTER TABLE whatsapp_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE whatsapp_groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE whatsapp_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE whatsapp_messages ENABLE ROW LEVEL SECURITY;
+
+-- 6. Esquema separado para Evolution API (si se reutiliza este mismo Supabase en Render)
+CREATE SCHEMA IF NOT EXISTS evolution;

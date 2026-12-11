@@ -1,5 +1,7 @@
 # Render Blueprint — Evolution API v2 para Limpieza RR
-# Importar en Render: Blueprints > New Blueprint Instance
+# Nota: También puedes desplegar solo el Web Service con Existing Image:
+#       evoapicloud/evolution-api:latest
+# y apuntar DATABASE_CONNECTION_URI a tu Supabase existente con ?schema=evolution.
 
 databases:
   - name: evolution-db
@@ -12,7 +14,7 @@ services:
     name: limpiezarr-evolution-api
     runtime: image
     image:
-      url: docker.io/atendai/evolution-api:v2.2.3
+      url: docker.io/evoapicloud/evolution-api:latest
     plan: starter
     healthCheckPath: /
     envVars:
