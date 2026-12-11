@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Lock, ArrowLeft, AlertCircle } from 'lucide-react'
+import { ArrowLeft, AlertCircle } from 'lucide-react'
 import { postLogin } from '@/lib/store/api-client'
 import { LrrButton, LrrTextInput } from '@/components/ui'
 import { BRAND_NAME } from '@/lib/config/brand'
@@ -43,19 +44,20 @@ export default function AdminLoginPage() {
         <div className={styles.logo}>
           <div
             style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '16px',
-              background: 'var(--brand-gradient-subtle)',
-              border: '1px solid var(--border-active)',
-              color: 'var(--color-primary)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '12px',
+              filter: 'drop-shadow(0 6px 16px rgba(13, 148, 136, 0.35))',
             }}
           >
-            <Lock size={26} />
+            <Image
+              src="/icons/icon-192.png"
+              alt={BRAND_NAME}
+              width={64}
+              height={64}
+              priority
+            />
           </div>
           <h1 className={styles.title}>Panel Admin</h1>
           <p className={styles.subtitle}>{BRAND_NAME}</p>

@@ -44,8 +44,6 @@ export async function generarFacturaPDF(pedido: PdfOrder) {
         reader.onloadend = () => resolve(reader.result as string)
         reader.readAsDataURL(blob)
       })
-      doc.setFillColor(255, 255, 255)
-      doc.rect(14, 10, 30, 30, 'F')
       doc.addImage(base64, 'PNG', 14, 10, 30, 30)
     }
   } catch (err) {

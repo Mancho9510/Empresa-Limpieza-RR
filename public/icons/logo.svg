@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Medallion background gradient (Esmeralda Crystal palette) -->
+    <radialGradient id="medallionGrad" cx="34%" cy="26%" r="78%" fx="30%" fy="22%">
+      <stop offset="0%" stop-color="#14B8A6" />
+      <stop offset="45%" stop-color="#0D9488" />
+      <stop offset="82%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#064E3B" />
+    </radialGradient>
+
+    <!-- Outer luminous ring gradient -->
+    <linearGradient id="ringGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="45%" stop-color="#06D6A0" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+
+    <!-- Top crystal dome gloss -->
+    <linearGradient id="glossGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Central water drop gradient -->
+    <linearGradient id="dropGrad" x1="35%" y1="5%" x2="65%" y2="95%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="58%" stop-color="#F0FDFA" />
+      <stop offset="100%" stop-color="#CCFBF1" />
+    </linearGradient>
+
+    <!-- RR monogram gradient -->
+    <linearGradient id="rrGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#064E3B" />
+    </linearGradient>
+
+    <clipPath id="medallionClip">
+      <circle cx="256" cy="256" r="228" />
+    </clipPath>
+  </defs>
+
+  <!-- Base medallion circle (no outer background, 100% transparent outside) -->
+  <circle cx="256" cy="256" r="232" fill="url(#medallionGrad)" />
+
+  <!-- Subtle bottom aqua wave inside medallion -->
+  <g clip-path="url(#medallionClip)">
+    <path
+      d="M 16 374 Q 136 334 256 368 T 496 362 L 496 500 L 16 500 Z"
+      fill="#34D399"
+      fill-opacity="0.16"
+    />
+    <!-- Top crystal glass reflection -->
+    <ellipse cx="256" cy="142" rx="194" ry="122" fill="url(#glossGrad)" />
+  </g>
+
+  <!-- Outer mint-emerald border & inner specular ring -->
+  <circle cx="256" cy="256" r="231" stroke="url(#ringGrad)" stroke-width="10" />
+  <circle cx="256" cy="256" r="222" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Soft layered shadow beneath central drop -->
+  <path
+    d="M 256 92 C 292 154 382 230 382 306 A 126 126 0 1 1 130 306 C 130 230 220 154 256 92 Z"
+    fill="#042F2E"
+    fill-opacity="0.24"
+  />
+  <path
+    d="M 256 88 C 292 150 382 226 382 302 A 126 126 0 1 1 130 302 C 130 226 220 150 256 88 Z"
+    fill="#042F2E"
+    fill-opacity="0.14"
+  />
+
+  <!-- Central luminous water drop -->
+  <path
+    d="M 256 84 C 292 146 382 222 382 298 A 126 126 0 1 1 130 298 C 130 222 220 146 256 84 Z"
+    fill="url(#dropGrad)"
+  />
+
+  <!-- Crisp inner crescent highlight on left edge of drop -->
+  <path
+    d="M 244 114 C 208 172 152 234 152 298 C 152 332 167 362 192 382"
+    stroke="#FFFFFF"
+    stroke-opacity="0.75"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+
+  <!-- Bold geometric "RR" monogram (pure vector paths, centered in drop) -->
+  <g transform="translate(177, 246)" fill="url(#rrGrad)" fill-rule="evenodd">
+    <!-- Left R -->
+    <path d="M 0 0 L 42 0 C 60 0 70 11 70 28 C 70 43 61 52 47 55 L 72 104 L 49 104 L 27 57 L 20 57 L 20 104 L 0 104 Z M 20 17 L 20 41 L 39 41 C 47 41 51 36 51 29 C 51 22 47 17 39 17 Z" />
+    <!-- Right R -->
+    <path transform="translate(86, 0)" d="M 0 0 L 42 0 C 60 0 70 11 70 28 C 70 43 61 52 47 55 L 72 104 L 49 104 L 27 57 L 20 57 L 20 104 L 0 104 Z M 20 17 L 20 41 L 39 41 C 47 41 51 36 51 29 C 51 22 47 17 39 17 Z" />
+  </g>
+
+  <!-- Clean 4-point sparkle accents -->
+  <!-- Top-right primary sparkle -->
+  <path
+    d="M 378 124 Q 378 150 404 150 Q 378 150 378 176 Q 378 150 352 150 Q 378 150 378 124 Z"
+    fill="#FFFFFF"
+    fill-opacity="0.96"
+  />
+  <!-- Top-right small sparkle -->
+  <path
+    d="M 412 184 Q 412 196 424 196 Q 412 196 412 208 Q 412 196 400 196 Q 412 196 412 184 Z"
+    fill="#A7F3D0"
+    fill-opacity="0.92"
+  />
+  <!-- Left secondary sparkle -->
+  <path
+    d="M 122 188 Q 122 206 140 206 Q 122 206 122 224 Q 122 206 104 206 Q 122 206 122 188 Z"
+    fill="#CCFBF1"
+    fill-opacity="0.9"
+  />
+</svg>
