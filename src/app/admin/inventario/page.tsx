@@ -7,9 +7,24 @@ export const metadata: Metadata = {
   title: 'Inventario y Catálogo',
 }
 
-export default async function AdminInventarioPage() {
+interface AdminInventarioPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function AdminInventarioPage({ searchParams }: AdminInventarioPageProps) {
   const session = await validateAdminSession()
   if (!session) redirect('/admin/login')
 
-  return <AdminInventarioClient role={session.role} />
+  const params = await searchParams
+  const initialFilter =
+    params.filter === 'low' || params.filter === 'out' ? params.filter : 'all'
+  const initialSearch = typeof params.q === 'string' ? params.q : ''
+
+  return (
+    <AdminInventarioClient
+      role={session.role}
+      initialFilter={initialFilter}
+      initialSearch={initialSearch}
+    />
+  )
 }

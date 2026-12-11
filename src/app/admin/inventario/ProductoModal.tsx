@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { Package, Upload, Trash2, Save } from 'lucide-react'
+import { Package, Upload, Trash2, Save, X } from 'lucide-react'
 import { uploadImagenProducto, type ProductoAPI } from '@/lib/store/api-client'
 import {
   LrrButton,
@@ -24,6 +24,14 @@ interface ProductoModalProps {
   producto?: ProductoAPI | null
   role: string
 }
+
+type ImageSlotKey = 'imagen' | 'imagen2' | 'imagen3'
+
+const IMAGE_SLOTS: ReadonlyArray<{ key: ImageSlotKey; slot: '1' | '2' | '3'; label: string }> = [
+  { key: 'imagen', slot: '1', label: 'Principal' },
+  { key: 'imagen2', slot: '2', label: 'Foto 2' },
+  { key: 'imagen3', slot: '3', label: 'Foto 3' },
+]
 
 export default function ProductoModal(props: ProductoModalProps) {
   if (!props.isOpen) return null
@@ -54,6 +62,8 @@ function ProductoModalInner({
           costo: producto.costo || 0,
           stock: producto.stock !== null ? producto.stock : null,
           imagen: producto.imagen || '',
+          imagen2: producto.imagen2 || '',
+          imagen3: producto.imagen3 || '',
           destacado: Boolean(producto.destacado),
         }
       : {
@@ -66,23 +76,29 @@ function ProductoModalInner({
           costo: 0,
           stock: 0 as number | null,
           imagen: '',
+          imagen2: '',
+          imagen3: '',
           destacado: false,
         }
   )
 
   const [loading, setLoading] = useState(false)
-  const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadingSlot, setUploadingSlot] = useState<ImageSlotKey | null>(null)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (
+    key: ImageSlotKey,
+    slot: '1' | '2' | '3',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    setUploadingImage(true)
+    setUploadingSlot(key)
     try {
-      const res = await uploadImagenProducto(file, '1')
+      const res = await uploadImagenProducto(file, slot)
       if (res.ok && res.url) {
-        setFormData((prev) => ({ ...prev, imagen: res.url }))
+        setFormData((prev) => ({ ...prev, [key]: res.url }))
         toast('Imagen subida correctamente', 'success')
       } else {
         toast('Error al subir la imagen', 'error')
@@ -90,7 +106,7 @@ function ProductoModalInner({
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Error de red', 'error')
     }
-    setUploadingImage(false)
+    setUploadingSlot(null)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -118,9 +134,9 @@ function ProductoModalInner({
         isOpen={isOpen}
         onClose={onClose}
         title={isEditing ? 'Editar Producto' : 'Nuevo Producto'}
-        subtitle="Configura los datos comerciales y existencias del catálogo"
+        subtitle="Configura los datos comerciales, existencias y hasta 3 fotos"
         icon={<Package size={18} />}
-        maxWidth="620px"
+        maxWidth="660px"
         footer={
           <>
             {isEditing && onDelete && isSuperAdmin && producto && (
@@ -142,7 +158,7 @@ function ProductoModalInner({
               form="producto-modal-form"
               size="sm"
               loading={loading}
-              disabled={uploadingImage}
+              disabled={Boolean(uploadingSlot)}
               leftIcon={<Save size={15} />}
             >
               Guardar Producto
@@ -215,25 +231,54 @@ function ProductoModalInner({
             </div>
 
             <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label className="form-label">Imagen del Producto</label>
-              <label className={styles.imageUpload}>
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  disabled={uploadingImage}
-                  onChange={handleImageUpload}
-                />
-                {uploadingImage ? (
-                  <span>Subiendo imagen...</span>
-                ) : formData.imagen ? (
-                  <Image src={formData.imagen} alt="Preview" width={200} height={150} unoptimized className={styles.imageUploadPreview} />
-                ) : (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-                    <Upload size={18} color="var(--color-primary)" /> Haz clic para subir una foto
-                  </span>
-                )}
-              </label>
+              <label className="form-label">Galería del Producto (hasta 3 fotos)</label>
+              <div className={styles.imageSlotsGrid}>
+                {IMAGE_SLOTS.map(({ key, slot, label }) => {
+                  const url = formData[key]
+                  const isBusy = uploadingSlot === key
+                  return (
+                    <div key={key} className={styles.imageSlotCard}>
+                      <span className={styles.imageSlotLabel}>{label}</span>
+                      {url && (
+                        <button
+                          type="button"
+                          className={styles.imageRemoveBtn}
+                          aria-label={`Quitar ${label}`}
+                          onClick={() => setFormData((prev) => ({ ...prev, [key]: '' }))}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                      <label className={styles.imageSlotDrop}>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          disabled={Boolean(uploadingSlot)}
+                          onChange={(e) => handleImageUpload(key, slot, e)}
+                        />
+                        {isBusy ? (
+                          <span className={styles.imageSlotHint}>Subiendo...</span>
+                        ) : url ? (
+                          <Image
+                            src={url}
+                            alt={label}
+                            width={140}
+                            height={110}
+                            unoptimized
+                            className={styles.imageSlotPreview}
+                          />
+                        ) : (
+                          <span className={styles.imageSlotHint}>
+                            <Upload size={16} color="var(--color-primary)" />
+                            <span>Subir</span>
+                          </span>
+                        )}
+                      </label>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </form>

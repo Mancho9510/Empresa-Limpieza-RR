@@ -1,0 +1,48 @@
+# Render Blueprint — Evolution API v2 para Limpieza RR
+# Importar en Render: Blueprints > New Blueprint Instance
+
+databases:
+  - name: evolution-db
+    databaseName: evolution
+    user: evolution
+    plan: free
+
+services:
+  - type: web
+    name: limpiezarr-evolution-api
+    runtime: image
+    image:
+      url: docker.io/atendai/evolution-api:v2.2.3
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: SERVER_PORT
+        value: "8080"
+      - key: SERVER_URL
+        value: https://limpiezarr-evolution-api.onrender.com
+      - key: AUTHENTICATION_TYPE
+        value: apikey
+      - key: AUTHENTICATION_API_KEY
+        generateValue: true
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_CONNECTION_URI
+        fromDatabase:
+          name: evolution-db
+          property: connectionString
+      - key: DATABASE_CONNECTION_CLIENT_NAME
+        value: evolution_exchange
+      - key: DEL_INSTANCE
+        value: "false"
+      - key: CONFIG_SESSION_PHONE_CLIENT
+        value: Limpieza RR
+      - key: CONFIG_SESSION_PHONE_NAME
+        value: Chrome
+      - key: QRCODE_LIMIT
+        value: "30"
+      - key: WEBHOOK_GLOBAL_ENABLED
+        value: "false"
+      - key: CACHE_LOCAL_ENABLED
+        value: "true"
+      - key: CACHE_REDIS_ENABLED
+        value: "false"

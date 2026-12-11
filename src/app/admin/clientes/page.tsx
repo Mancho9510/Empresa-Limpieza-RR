@@ -7,9 +7,16 @@ export const metadata: Metadata = {
   title: 'Directorio de Clientes',
 }
 
-export default async function AdminClientesPage() {
+interface AdminClientesPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function AdminClientesPage({ searchParams }: AdminClientesPageProps) {
   const session = await validateAdminSession()
   if (!session) redirect('/admin/login')
 
-  return <AdminClientesClient />
+  const params = await searchParams
+  const initialSearch = typeof params.q === 'string' ? params.q : ''
+
+  return <AdminClientesClient initialSearch={initialSearch} />
 }

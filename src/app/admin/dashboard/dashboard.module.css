@@ -865,3 +865,155 @@
   .kpiGrid { grid-template-columns: 1fr; }
   .clienteSegmentos { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ── Centro de Acción Diario ─────────────────────────────── */
+.actionGrid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.actionDone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--dash-muted);
+  font-size: 0.85rem;
+}
+
+.pendingList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.pendingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--dash-surface-2);
+  border: 1px solid var(--dash-border-2);
+  flex-wrap: wrap;
+}
+
+.pendingInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pendingTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.pendingMeta {
+  font-size: 0.76rem;
+  color: var(--dash-muted);
+}
+
+.pendingActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quickStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quickTiles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quickTile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--dash-surface-2);
+  border: 1px solid var(--dash-border-2);
+  transition: all 0.18s ease;
+}
+
+.quickTile:hover {
+  border-color: var(--dash-teal);
+  transform: translateY(-1px);
+}
+
+.quickTileIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--badge-primary-bg);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quickTileWarn {
+  background: var(--badge-warning-bg);
+  color: var(--badge-warning-text);
+}
+
+.quickTileBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.quickTileBody strong {
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: var(--dash-text);
+}
+
+.quickTileBody span {
+  font-size: 0.75rem;
+  color: var(--dash-muted);
+}
+
+.quickTileArrow {
+  color: var(--dash-muted);
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1024px) {
+  .actionGrid {
+    grid-template-columns: 1fr;
+  }
+}

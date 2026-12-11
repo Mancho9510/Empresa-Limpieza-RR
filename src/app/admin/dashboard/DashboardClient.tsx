@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import {
   LayoutDashboard,
   RefreshCw,
@@ -22,8 +23,18 @@ import {
   Repeat,
   Sparkles,
   Tag,
+  Plus,
+  Truck,
+  ArrowRight,
+  ExternalLink,
 } from 'lucide-react'
-import { fetchDashboard, type DashboardAPI } from '@/lib/store/api-client'
+import {
+  fetchDashboard,
+  fetchAdminSummary,
+  postAccionPedido,
+  type DashboardAPI,
+  type AdminSummaryAPI,
+} from '@/lib/store/api-client'
 import {
   LrrButton,
   LrrCard,
@@ -31,8 +42,12 @@ import {
   LrrSectionHeader,
   LrrTabs,
   LrrEmptyState,
+  WhatsAppIcon,
+  useToast,
 } from '@/components/ui'
-import { fmtCOP } from '@/lib/utils/format'
+import { BRAND_NAME, buildWhatsAppUrl } from '@/lib/config/brand'
+import { PAYMENT_METHOD_LABELS } from '@/lib/constants/orders'
+import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
 import KpiCard from './components/KpiCard'
 import TopProductsTable from './components/TopProductsTable'
 import TopClientesTable from './components/TopClientesTable'
@@ -55,25 +70,37 @@ type ProductTab = 'qty' | 'ingresos'
 
 export default function DashboardClient() {
   const [data, setData] = useState<DashboardAPI | null>(null)
+  const [summary, setSummary] = useState<AdminSummaryAPI | null>(null)
   const [loading, setLoading] = useState(true)
+  const [validatingId, setValidatingId] = useState<number | null>(null)
   const [productTab, setProductTab] = useState<ProductTab>('qty')
+  const { toast } = useToast()
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetchDashboard()
-      if (res.ok) setData(res.data)
+      const [dashRes, sumRes] = await Promise.all([
+        fetchDashboard(),
+        fetchAdminSummary().catch(() => null),
+      ])
+      if (dashRes.ok) setData(dashRes.data)
+      if (sumRes?.ok) setSummary(sumRes.data)
     } catch {
       console.error('Error loading dashboard')
     }
     setLoading(false)
-  }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
-    fetchDashboard()
-      .then((res) => {
-        if (!cancelled && res.ok) setData(res.data)
+    Promise.all([
+      fetchDashboard(),
+      fetchAdminSummary().catch(() => null),
+    ])
+      .then(([dashRes, sumRes]) => {
+        if (cancelled) return
+        if (dashRes.ok) setData(dashRes.data)
+        if (sumRes?.ok) setSummary(sumRes.data)
       })
       .catch(() => {
         if (!cancelled) console.error('Error loading dashboard')
@@ -86,26 +113,53 @@ export default function DashboardClient() {
     }
   }, [])
 
+  const handleValidatePayment = async (pedidoId: number, nombre: string) => {
+    setValidatingId(pedidoId)
+    try {
+      const res = await postAccionPedido('actualizar_estado', {
+        id: pedidoId,
+        campo: 'estado_pago',
+        valor: 'PAGADO',
+      })
+      if (res.ok) {
+        toast(`Pago confirmado para #${String(pedidoId).padStart(5, '0')} (${nombre})`, 'success')
+        window.dispatchEvent(new Event('lrr-admin-refresh'))
+        await loadData()
+      } else {
+        toast('No se pudo validar el pago', 'error')
+      }
+    } catch {
+      toast('Error de red al validar pago', 'error')
+    }
+    setValidatingId(null)
+  }
+
   const totalEstados = data ? Object.values(data.estados).reduce((a, b) => a + b, 0) : 0
+  const pendingPayments = summary?.pendingPayments || []
 
   return (
     <div className={styles.page}>
       <main className={styles.content}>
         <LrrSectionHeader
           title="Dashboard Analítico"
-          subtitle="Métricas en tiempo real de ventas, inventario y clientes"
+          subtitle="Centro de acción diario y métricas en tiempo real"
           icon={<LayoutDashboard size={20} />}
           actions={
-            <LrrButton
-              variant="secondary"
-              size="sm"
-              loading={loading}
-              leftIcon={<RefreshCw size={15} />}
-              onClick={loadData}
-              id="btn-refresh-dashboard"
-            >
-              Actualizar
-            </LrrButton>
+            <div className="actions-grid-mobile">
+              <Link href="/admin/pedidos?pos=1" className="btn btn-primary btn-sm">
+                <Plus size={15} /> Nuevo Pedido (POS)
+              </Link>
+              <LrrButton
+                variant="secondary"
+                size="sm"
+                loading={loading}
+                leftIcon={<RefreshCw size={15} />}
+                onClick={loadData}
+                id="btn-refresh-dashboard"
+              >
+                Actualizar
+              </LrrButton>
+            </div>
           }
         />
 
@@ -122,6 +176,149 @@ export default function DashboardClient() {
           />
         ) : (
           <>
+            {/* Centro de Acción — Rutina Diaria */}
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>Centro de Acción — Rutina Diaria</h2>
+              <div className={styles.actionGrid}>
+                <LrrCard padding="20px">
+                  <div className={styles.cardHeader}>
+                    <div>
+                      <h2 className={styles.cardTitle} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Clock size={17} color="var(--color-warning)" /> Pagos por Validar
+                      </h2>
+                      <p className={styles.cardSub}>
+                        Confirma transferencias o cobros pendientes en un clic
+                      </p>
+                    </div>
+                    <LrrBadge variant={pendingPayments.length > 0 ? 'warning' : 'success'}>
+                      {summary?.counts.pedidosPorValidarPago ?? pendingPayments.length} pendientes
+                    </LrrBadge>
+                  </div>
+
+                  {pendingPayments.length === 0 ? (
+                    <div className={styles.actionDone}>
+                      <CheckCircle2 size={28} color="var(--color-success)" />
+                      <p>¡Todo al día! No tienes pagos pendientes por validar.</p>
+                    </div>
+                  ) : (
+                    <div className={styles.pendingList}>
+                      {pendingPayments.map((p) => {
+                        const waText = `Hola ${p.nombre}, te escribimos de *${BRAND_NAME}* sobre tu pedido *#${String(p.id).padStart(5, '0')}* por *${fmtCOP(p.total)} COP*. ¿Nos compartes por favor el comprobante para confirmar tu pago?`
+                        return (
+                          <div key={p.id} className={styles.pendingRow}>
+                            <div className={styles.pendingInfo}>
+                              <div className={styles.pendingTop}>
+                                <strong className="tabular-nums">
+                                  #{String(p.id).padStart(5, '0')} · {p.nombre}
+                                </strong>
+                                <LrrBadge variant="neutral">
+                                  {PAYMENT_METHOD_LABELS[p.pago] || p.pago}
+                                </LrrBadge>
+                              </div>
+                              <p className={styles.pendingMeta}>
+                                {p.barrio || 'Bogotá'} · {fmtDateCO(p.fecha, { withTime: true })} ·{' '}
+                                <strong className="tabular-nums" style={{ color: 'var(--color-primary)' }}>
+                                  {fmtCOP(p.total)}
+                                </strong>
+                              </p>
+                            </div>
+
+                            <div className={styles.pendingActions}>
+                              <LrrButton
+                                size="sm"
+                                variant="accent"
+                                loading={validatingId === p.id}
+                                leftIcon={<CheckCircle2 size={14} />}
+                                onClick={() => handleValidatePayment(p.id, p.nombre)}
+                              >
+                                Validar Pago
+                              </LrrButton>
+                              <a
+                                href={buildWhatsAppUrl(p.telefono, waText)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-whatsapp btn-sm"
+                                title="Solicitar comprobante por WhatsApp"
+                              >
+                                <WhatsAppIcon size={14} />
+                                WhatsApp
+                              </a>
+                              <Link
+                                href={`/admin/pedidos?q=${encodeURIComponent(p.telefono)}`}
+                                className="btn btn-secondary btn-sm"
+                                title="Ver pedido"
+                              >
+                                <ExternalLink size={13} />
+                                Ver
+                              </Link>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </LrrCard>
+
+                <LrrCard padding="20px">
+                  <div className={styles.cardHeader}>
+                    <div>
+                      <h2 className={styles.cardTitle} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Sparkles size={17} color="var(--color-primary)" /> Accesos Rápidos
+                      </h2>
+                      <p className={styles.cardSub}>Operación inmediata del negocio</p>
+                    </div>
+                  </div>
+
+                  <div className={styles.quickStack}>
+                    <Link href="/admin/pedidos?pos=1" className="btn btn-primary btn-lg" style={{ width: '100%' }}>
+                      <Plus size={18} /> Nuevo Pedido (POS)
+                    </Link>
+
+                    <div className={styles.quickTiles}>
+                      <Link href="/admin/pedidos" className={styles.quickTile}>
+                        <div className={styles.quickTileIcon}>
+                          <Truck size={18} />
+                        </div>
+                        <div className={styles.quickTileBody}>
+                          <strong className="tabular-nums">
+                            {summary?.counts.pedidosPorDespachar ?? 0}
+                          </strong>
+                          <span>Por despachar</span>
+                        </div>
+                        <ArrowRight size={15} className={styles.quickTileArrow} />
+                      </Link>
+
+                      <Link href="/admin/inventario?filter=low" className={styles.quickTile}>
+                        <div className={`${styles.quickTileIcon} ${styles.quickTileWarn}`}>
+                          <AlertTriangle size={18} />
+                        </div>
+                        <div className={styles.quickTileBody}>
+                          <strong className="tabular-nums">
+                            {summary?.counts.stockCritico ?? data.stockBajo.length}
+                          </strong>
+                          <span>Stock crítico</span>
+                        </div>
+                        <ArrowRight size={15} className={styles.quickTileArrow} />
+                      </Link>
+
+                      <Link href="/admin/cupones" className={styles.quickTile}>
+                        <div className={styles.quickTileIcon}>
+                          <Tag size={18} />
+                        </div>
+                        <div className={styles.quickTileBody}>
+                          <strong className="tabular-nums">
+                            {summary?.counts.cuponesActivos ?? 0}
+                          </strong>
+                          <span>Cupones activos</span>
+                        </div>
+                        <ArrowRight size={15} className={styles.quickTileArrow} />
+                      </Link>
+                    </div>
+                  </div>
+                </LrrCard>
+              </div>
+            </section>
+
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>Resumen General</h2>
               <div className={styles.kpiGrid}>
@@ -347,9 +544,14 @@ export default function DashboardClient() {
                     </h2>
                     <p className={styles.cardSub}>Productos con 5 o menos unidades</p>
                   </div>
-                  <LrrBadge variant={data.stockBajo.length > 0 ? 'danger' : 'success'}>
-                    {data.stockBajo.length}
-                  </LrrBadge>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <LrrBadge variant={data.stockBajo.length > 0 ? 'danger' : 'success'}>
+                      {data.stockBajo.length}
+                    </LrrBadge>
+                    <Link href="/admin/inventario?filter=low" className={styles.inlineLink}>
+                      Reponer en Inventario <ArrowRight size={13} />
+                    </Link>
+                  </div>
                 </div>
                 {data.stockBajo.length === 0 ? (
                   <div className={styles.stockOk}>

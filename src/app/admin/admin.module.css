@@ -4,8 +4,23 @@
   padding-bottom: 32px;
 }
 
-@media (max-width: 768px) {
+.adminMain {
+  margin-left: 248px;
+  min-height: 100vh;
+  transition: margin-left 0.22s ease;
+}
+
+.adminMainCollapsed {
+  margin-left: 76px;
+}
+
+@media (max-width: 900px) {
   .adminContainer {
     padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .adminMain,
+  .adminMainCollapsed {
+    margin-left: 0;
   }
 }

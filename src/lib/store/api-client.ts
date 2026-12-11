@@ -17,6 +17,11 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
+// ─── Admin Summary ──────────────────────────────────────────
+export function fetchAdminSummary() {
+  return apiFetch<{ ok: boolean; data: AdminSummaryAPI }>('/admin/summary')
+}
+
 // ─── Productos ──────────────────────────────────────────────
 export function fetchProductos() {
   return apiFetch<{ ok: boolean; data: ProductoAPI[] }>('/productos')
@@ -52,6 +57,13 @@ export function postPedido(pedido: Record<string, unknown>) {
   })
 }
 
+export function postPedidoManual(pedido: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; id?: number; pedido?: PedidoAPI; error?: string }>('/pedidos', {
+    method: 'POST',
+    body: JSON.stringify({ accion: 'crear_manual', ...pedido }),
+  })
+}
+
 export function postAccionPedido(accion: string, data: Record<string, unknown>) {
   return apiFetch<{ ok: boolean }>('/pedidos', {
     method: 'POST',
@@ -82,6 +94,30 @@ export function validarCupon(code: string) {
   }>(`/cupones?code=${encodeURIComponent(code)}`)
 }
 
+export function fetchCupones() {
+  return apiFetch<{ ok: boolean; data: CuponAPI[] }>('/cupones')
+}
+
+export function postCupon(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: CuponAPI }>('/cupones', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function patchCupon(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: CuponAPI }>('/cupones', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteCupon(id: number) {
+  return apiFetch<{ ok: boolean }>(`/cupones?id=${id}`, {
+    method: 'DELETE',
+  })
+}
+
 // ─── Reseñas ────────────────────────────────────────────────
 export function fetchResenas() {
   return apiFetch<{
@@ -91,6 +127,14 @@ export function fetchResenas() {
   }>('/resenas')
 }
 
+export function fetchResenasAdmin() {
+  return apiFetch<{
+    ok: boolean
+    data: CalificacionAPI[]
+    stats: { total: number; aprobadas: number; ocultas: number; avg: number }
+  }>('/resenas?admin=true')
+}
+
 export function postResena(data: { telefono?: string; estrellas: number; comentario?: string }) {
   return apiFetch<{ ok: boolean }>('/resenas', {
     method: 'POST',
@@ -98,10 +142,36 @@ export function postResena(data: { telefono?: string; estrellas: number; comenta
   })
 }
 
+export function patchResena(id: number, aprobado: boolean) {
+  return apiFetch<{ ok: boolean; data: CalificacionAPI }>('/resenas', {
+    method: 'PATCH',
+    body: JSON.stringify({ id, aprobado }),
+  })
+}
+
+export function deleteResena(id: number) {
+  return apiFetch<{ ok: boolean }>(`/resenas?id=${id}`, {
+    method: 'DELETE',
+  })
+}
+
 // ─── Clientes ────────────────────────────────────────────────
 export function fetchClientes(params?: Record<string, string>) {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return apiFetch<{ ok: boolean; data: ClienteAPI[] }>(`/clientes${qs}`)
+}
+
+export function fetchClienteDetalle(telefono: string) {
+  return apiFetch<{ ok: boolean; data: ClienteAPI | null; pedidos: PedidoAPI[] }>(
+    `/clientes?with_orders=true&telefono=${encodeURIComponent(telefono)}`
+  )
+}
+
+export function patchCliente(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: ClienteAPI }>('/clientes', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
 }
 
 // ─── Proveedores ──────────────────────────────────────────────
@@ -128,6 +198,30 @@ export function fetchRentabilidad(params?: Record<string, string>) {
   return apiFetch<{ ok: boolean; data: RentabilidadAPI }>(`/rentabilidad${qs}`)
 }
 
+// ─── Admin Usuarios ─────────────────────────────────────────
+export function fetchAdminUsuarios() {
+  return apiFetch<{ ok: boolean; data: AdminUserAPI[] }>('/admin/usuarios')
+}
+
+export function postAdminUsuario(data: { email: string; password: string; role: string }) {
+  return apiFetch<{ ok: boolean; data: AdminUserAPI }>('/admin/usuarios', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function patchAdminUsuario(data: { id: string; role?: string; password?: string }) {
+  return apiFetch<{ ok: boolean; data: AdminUserAPI }>('/admin/usuarios', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteAdminUsuario(id: string) {
+  return apiFetch<{ ok: boolean }>(`/admin/usuarios?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
 
 // ─── Auth ───────────────────────────────────────────────────
 export function postLogin(email: string, password: string) {
@@ -141,7 +235,154 @@ export function postLogout() {
   return apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' })
 }
 
+// ─── WhatsApp Empresarial ──────────────────────────────────
+import type {
+  WhatsAppConfigPublic,
+  WhatsAppConnectionStatus,
+  WhatsAppGroupRow,
+  WhatsAppTemplateRow,
+  WhatsAppMessageRow,
+  RemoteWhatsAppGroup,
+} from '@/lib/whatsapp/types'
+
+export function fetchWhatsAppConfig() {
+  return apiFetch<{ ok: boolean; data: WhatsAppConfigPublic; tableMissing?: boolean }>(
+    '/whatsapp/config'
+  )
+}
+
+export function patchWhatsAppConfig(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: WhatsAppConfigPublic }>('/whatsapp/config', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function fetchWhatsAppConnection() {
+  return apiFetch<{
+    ok: boolean
+    provider: string
+    status: WhatsAppConnectionStatus
+    detail: string
+    tableMissing?: boolean
+  }>('/whatsapp/connection')
+}
+
+export function postWhatsAppConnectionAction(
+  action: 'connect' | 'disconnect' | 'sync_groups'
+) {
+  return apiFetch<{
+    ok: boolean
+    qrBase64?: string
+    pairingCode?: string
+    status?: WhatsAppConnectionStatus
+    message?: string
+    groups?: RemoteWhatsAppGroup[]
+  }>('/whatsapp/connection', {
+    method: 'POST',
+    body: JSON.stringify({ action }),
+  })
+}
+
+export function fetchWhatsAppGroups() {
+  return apiFetch<{ ok: boolean; data: WhatsAppGroupRow[]; tableMissing?: boolean }>(
+    '/whatsapp/groups'
+  )
+}
+
+export function postWhatsAppGroup(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: WhatsAppGroupRow }>('/whatsapp/groups', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function patchWhatsAppGroup(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: WhatsAppGroupRow }>('/whatsapp/groups', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteWhatsAppGroup(id: number) {
+  return apiFetch<{ ok: boolean }>(`/whatsapp/groups?id=${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function fetchWhatsAppTemplates() {
+  return apiFetch<{ ok: boolean; data: WhatsAppTemplateRow[]; tableMissing?: boolean }>(
+    '/whatsapp/templates'
+  )
+}
+
+export function postWhatsAppTemplate(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: WhatsAppTemplateRow }>('/whatsapp/templates', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function patchWhatsAppTemplate(data: Record<string, unknown>) {
+  return apiFetch<{ ok: boolean; data: WhatsAppTemplateRow }>('/whatsapp/templates', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteWhatsAppTemplate(id: number) {
+  return apiFetch<{ ok: boolean }>(`/whatsapp/templates?id=${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function fetchWhatsAppMessages(params?: Record<string, string>) {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return apiFetch<{ ok: boolean; data: WhatsAppMessageRow[]; tableMissing?: boolean }>(
+    `/whatsapp/messages${qs}`
+  )
+}
+
+export function postWhatsAppSend(data: Record<string, unknown>) {
+  return apiFetch<{
+    ok: boolean
+    mode?: string
+    waUrl?: string | null
+    batch?: boolean
+    sent?: number
+    failed?: number
+    error?: string
+  }>('/whatsapp/send', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
 // ─── Types ──────────────────────────────────────────────────
+export interface AdminSummaryAPI {
+  role: string
+  userId: string
+  counts: {
+    pedidosPorValidarPago: number
+    pedidosPorDespachar: number
+    stockCritico: number
+    resenasOcultas: number
+    cuponesActivos: number
+  }
+  pendingPayments: Array<{
+    id: number
+    fecha: string
+    nombre: string
+    telefono: string
+    pago: string
+    total: number
+    estado_pago: string
+    estado_envio: string
+    barrio: string
+    productos_json?: Array<{ id: string; nombre: string; qty: number; precio: number }>
+  }>
+}
+
 export interface ProductoAPI {
   id: string
   nombre: string
@@ -193,6 +434,26 @@ export interface CalificacionAPI {
   comentario: string
   fecha?: string
   created_at?: string
+  aprobado?: boolean
+}
+
+export interface CuponAPI {
+  id: number
+  codigo: string
+  descripcion: string
+  tipo: 'PORCENTAJE' | 'VALOR_FIJO'
+  valor: number
+  usos_maximos: number | null
+  usos_actuales: number
+  vencimiento: string | null
+  activo: boolean
+  created_at?: string
+}
+
+export interface AdminUserAPI {
+  id: string
+  email: string
+  role: 'admin' | 'superadmin' | string
 }
 
 export interface DashboardAPI {
@@ -247,6 +508,7 @@ export interface ClienteAPI {
   total_pedidos: number
   total_gastado: number
   tipo: string
+  notas?: string
   created_at: string
 }
 
