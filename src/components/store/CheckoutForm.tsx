@@ -16,6 +16,7 @@ import {
 import { useCart } from '@/lib/store/cart-store'
 import {
   LrrButton,
+  LrrCard,
   LrrTextInput,
   LrrTextArea,
   LrrSelect,
@@ -373,7 +374,7 @@ export default function CheckoutForm({ onSuccess, layout = 'drawer' }: CheckoutF
         </fieldset>
       </form>
 
-      <div className="lrr-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <LrrCard padding="16px" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <p className={styles.summaryTitle} style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
           <Package size={15} color="var(--color-primary)" /> Resumen del pedido
         </p>
@@ -425,7 +426,7 @@ export default function CheckoutForm({ onSuccess, layout = 'drawer' }: CheckoutF
         >
           {loading ? 'Procesando pedido...' : `Confirmar pedido · ${fmtCOP(total)}`}
         </LrrButton>
-      </div>
+      </LrrCard>
     </div>
   )
 }

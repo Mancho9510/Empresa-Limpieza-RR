@@ -4,7 +4,8 @@ import { requireAdmin } from '@/lib/auth/session'
 import { getProviderAdapter, getWhatsAppConfigRaw } from '@/lib/whatsapp/service'
 
 const ConnectionActionSchema = z.object({
-  action: z.enum(['connect', 'disconnect', 'sync_groups']),
+  action: z.enum(['connect', 'reset', 'disconnect', 'sync_groups']),
+  phoneNumber: z.string().max(25).optional(),
 })
 
 /**
@@ -76,18 +77,30 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (parsed.data.action === 'connect') {
-      const res = await adapter.connectQr()
-      return Response.json(res, { status: res.ok ? 200 : 400 })
+    if (parsed.data.action === 'connect' || parsed.data.action === 'reset') {
+      const res = await adapter.connectQr({
+        phoneNumber: parsed.data.phoneNumber,
+        resetFirst: parsed.data.action === 'reset',
+      })
+      return Response.json(
+        res.ok ? res : { ...res, error: res.message || 'No se pudo generar el QR' },
+        { status: res.ok ? 200 : 400 }
+      )
     }
 
     if (parsed.data.action === 'disconnect') {
       const res = await adapter.disconnect()
-      return Response.json(res, { status: res.ok ? 200 : 400 })
+      return Response.json(
+        res.ok ? res : { ...res, error: res.message || 'Error al desconectar' },
+        { status: res.ok ? 200 : 400 }
+      )
     }
 
     const res = await adapter.fetchGroups()
-    return Response.json(res, { status: res.ok ? 200 : 400 })
+    return Response.json(
+      res.ok ? res : { ...res, error: res.message || 'Error al sincronizar grupos' },
+      { status: res.ok ? 200 : 400 }
+    )
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error del servidor'
     const status = message === 'No autorizado' ? 401 : 500

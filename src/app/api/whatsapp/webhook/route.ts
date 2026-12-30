@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getWhatsAppConfigRaw } from '@/lib/whatsapp/service'
+import { authorizeWebhookRequest } from '@/lib/whatsapp/webhook-auth'
 
 /**
  * GET /api/whatsapp/webhook
@@ -35,17 +36,29 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const rawBody = await request.text()
     const { config } = await getWhatsAppConfigRaw()
 
-    if (config.webhook_secret) {
-      const urlSecret = request.nextUrl.searchParams.get('secret') || ''
-      const headerSecret = request.headers.get('x-webhook-secret') || ''
-      if (urlSecret !== config.webhook_secret && headerSecret !== config.webhook_secret) {
-        return Response.json({ ok: false, error: 'Webhook no autorizado' }, { status: 401 })
-      }
+    const auth = authorizeWebhookRequest({
+      rawBody,
+      urlSecret: request.nextUrl.searchParams.get('secret'),
+      headerSecret: request.headers.get('x-webhook-secret'),
+      metaSignature: request.headers.get('x-hub-signature-256'),
+      webhookSecret: config.webhook_secret || process.env.WHATSAPP_WEBHOOK_SECRET || '',
+      metaAppSecret: process.env.META_APP_SECRET || '',
+      isProduction: process.env.NODE_ENV === 'production',
+    })
+
+    if (!auth.authorized) {
+      return Response.json({ ok: false, error: auth.error }, { status: auth.status })
     }
 
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    let body: Record<string, unknown> | null = null
+    try {
+      body = rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : null
+    } catch {
+      body = null
+    }
     if (!body) {
       return Response.json({ ok: true, ignored: true })
     }

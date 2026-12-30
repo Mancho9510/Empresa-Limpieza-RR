@@ -1,4 +1,5 @@
 import { Droplets, Award, Zap, Leaf } from 'lucide-react'
+import { LrrCard } from '@/components/ui'
 import styles from './Benefits.module.css'
 
 const benefits = [
@@ -42,7 +43,13 @@ export default function Benefits() {
           {benefits.map((b, i) => {
             const Icon = b.icon
             return (
-              <div key={i} className={`lrr-card lrr-card-interactive ${styles.card}`} style={{ animationDelay: `${i * 100}ms` }}>
+              <LrrCard
+                key={i}
+                interactive
+                padding="0"
+                className={styles.card}
+                style={{ animationDelay: `${i * 100}ms` }}
+              >
                 <div
                   style={{
                     width: '52px',
@@ -62,7 +69,7 @@ export default function Benefits() {
                 <h3 className={styles.cardTitle}>{b.title}</h3>
                 <p className={styles.cardDesc}>{b.desc}</p>
                 {b.tag && <span className={styles.cardTag}>{b.tag}</span>}
-              </div>
+              </LrrCard>
             )
           })}
         </div>

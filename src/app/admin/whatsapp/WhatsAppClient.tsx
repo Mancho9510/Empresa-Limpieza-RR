@@ -174,6 +174,8 @@ export default function WhatsAppClient() {
   const [savingConn, setSavingConn] = useState(false)
   const [qrBase64, setQrBase64] = useState('')
   const [pairingCode, setPairingCode] = useState('')
+  const [pairingPhone, setPairingPhone] = useState('')
+  const [qrErrorMsg, setQrErrorMsg] = useState('')
   const [qrLoading, setQrLoading] = useState(false)
   const [copiedWebhook, setCopiedWebhook] = useState(false)
 
@@ -724,10 +726,14 @@ export default function WhatsAppClient() {
     setSavingConn(false)
   }
 
-  const handleGenerateQr = async () => {
+  const handleGenerateQr = async (resetFirst = false) => {
     setQrLoading(true)
+    setQrErrorMsg('')
     try {
-      const res = await postWhatsAppConnectionAction('connect')
+      const res = await postWhatsAppConnectionAction(
+        resetFirst ? 'reset' : 'connect',
+        pairingPhone.trim() ? { phoneNumber: pairingPhone.trim() } : undefined
+      )
       if (res.ok) {
         if (res.status === 'connected') {
           setQrBase64('')
@@ -741,10 +747,14 @@ export default function WhatsAppClient() {
           toast(res.message || 'Código QR generado', 'info')
         }
       } else {
-        toast(res.message || 'No se pudo generar el QR', 'error')
+        const errText = res.message || 'No se pudo generar el QR'
+        setQrErrorMsg(errText)
+        toast(errText, 'error')
       }
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Error conectando', 'error')
+      const errText = err instanceof Error ? err.message : 'Error conectando'
+      setQrErrorMsg(errText)
+      toast(errText, 'error')
     }
     setQrLoading(false)
   }
@@ -1453,13 +1463,30 @@ export default function WhatsAppClient() {
 
               {connForm.provider === 'evolution' ? (
                 <div className={styles.qrSection}>
+                  <LrrTextInput
+                    label="Número WhatsApp para código de emparejamiento (opcional)"
+                    type="tel"
+                    placeholder="Ej: 573228230206 (genera también código de 8 dígitos)"
+                    value={pairingPhone}
+                    onChange={setPairingPhone}
+                  />
+
                   <div className={styles.qrActions}>
                     <LrrButton
                       loading={qrLoading}
                       leftIcon={<QrCode size={15} />}
-                      onClick={handleGenerateQr}
+                      onClick={() => handleGenerateQr(false)}
                     >
                       Generar QR
+                    </LrrButton>
+                    <LrrButton
+                      variant="secondary"
+                      loading={qrLoading}
+                      leftIcon={<RefreshCw size={15} />}
+                      onClick={() => handleGenerateQr(true)}
+                      title="Elimina la instancia atascada y genera un QR nuevo"
+                    >
+                      Reiniciar instancia
                     </LrrButton>
                     <LrrButton
                       variant="secondary"
@@ -1480,23 +1507,33 @@ export default function WhatsAppClient() {
                     )}
                   </div>
 
-                  {qrBase64 && (
+                  {qrErrorMsg && (
+                    <div className={styles.inlineWarn}>
+                      <span>{qrErrorMsg}</span>
+                    </div>
+                  )}
+
+                  {(qrBase64 || pairingCode) && (
                     <div className={styles.qrBox}>
-                      <Image
-                        src={qrBase64}
-                        alt="Código QR de WhatsApp"
-                        width={240}
-                        height={240}
-                        unoptimized
-                        style={{ borderRadius: '12px', background: '#fff', padding: '8px' }}
-                      />
-                      <p>
-                        Abre WhatsApp en tu celular → <strong>Dispositivos vinculados</strong> →{' '}
-                        <strong>Vincular un dispositivo</strong> y escanea este código.
-                      </p>
+                      {qrBase64 && (
+                        <>
+                          <Image
+                            src={qrBase64}
+                            alt="Código QR de WhatsApp"
+                            width={240}
+                            height={240}
+                            unoptimized
+                            style={{ borderRadius: '12px', background: '#fff', padding: '8px' }}
+                          />
+                          <p>
+                            Abre WhatsApp en tu celular → <strong>Dispositivos vinculados</strong> →{' '}
+                            <strong>Vincular un dispositivo</strong> y escanea este código.
+                          </p>
+                        </>
+                      )}
                       {pairingCode && (
                         <p className={styles.pairingCode}>
-                          Código alternativo: <code>{pairingCode}</code>
+                          Código de emparejamiento: <code>{pairingCode}</code>
                         </p>
                       )}
                     </div>

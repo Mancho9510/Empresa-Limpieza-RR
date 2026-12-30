@@ -47,10 +47,6 @@ export function getSecurityHeaders(isDev: boolean): Array<{ key: string; value: 
       value: 'DENY',
     },
     {
-      key: 'X-XSS-Protection',
-      value: '1; mode=block',
-    },
-    {
       key: 'Referrer-Policy',
       value: 'strict-origin-when-cross-origin',
     },

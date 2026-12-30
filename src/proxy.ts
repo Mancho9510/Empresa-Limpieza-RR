@@ -2,22 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isOriginAllowed } from '@/lib/security/cors'
 import { getSecurityHeaders } from '@/lib/security/csp'
 import { Ratelimit } from '@upstash/ratelimit'
-import { Redis } from '@upstash/redis'
+import { redis } from '@/lib/redis'
+import {
+  getClientIp,
+  reportRateLimitFailOpen,
+  warnMissingRateLimitConfig,
+} from '@/lib/ratelimit'
 
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN
-
-const ratelimit =
-  redisUrl && redisToken
-    ? new Ratelimit({
-        redis: new Redis({
-          url: redisUrl,
-          token: redisToken,
-        }),
-        limiter: Ratelimit.slidingWindow(20, '10 s'),
-        analytics: true,
-      })
-    : null
+const ratelimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(20, '10 s'),
+      analytics: true,
+    })
+  : null
 
 /**
  * Proxy — Limpieza RR (Next.js 16)
@@ -29,19 +27,24 @@ export async function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV === 'development'
 
   // 0. Rate limiting for API and Sentry tunnel
-  if (ratelimit && (pathname.startsWith('/api/') || pathname.startsWith('/monitoring'))) {
-    try {
-      const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1'
+  if (pathname.startsWith('/api/') || pathname.startsWith('/monitoring')) {
+    if (!ratelimit) {
+      warnMissingRateLimitConfig('proxy')
+    } else {
       const namespace = pathname.startsWith('/api/') ? 'api' : 'sentry'
-      const { success } = await ratelimit.limit(`${namespace}_${ip}`)
-      if (!success) {
-        return NextResponse.json(
-          { ok: false, error: 'Demasiadas peticiones. Por favor, intenta de nuevo más tarde.' },
-          { status: 429 }
-        )
+      try {
+        const ip = getClientIp(request.headers)
+        const { success } = await ratelimit.limit(`${namespace}_${ip}`)
+        if (!success) {
+          return NextResponse.json(
+            { ok: false, error: 'Demasiadas peticiones. Por favor, intenta de nuevo más tarde.' },
+            { status: 429 }
+          )
+        }
+      } catch (error) {
+        // Fail-open controlled: log structured warning and report sampled error to Sentry
+        reportRateLimitFailOpen('proxy', error, { namespace, pathname })
       }
-    } catch {
-      // Fail-open if Redis is temporarily unavailable
     }
   }
 

@@ -31,7 +31,7 @@ export default async function HomePage() {
         .order('nombre', { ascending: true }),
       supabase
         .from('calificaciones')
-        .select('id, telefono, estrellas, comentario, fecha')
+        .select('id, estrellas, comentario, fecha')
         .eq('aprobado', true)
         .gte('estrellas', 4)
         .order('fecha', { ascending: false })
@@ -44,9 +44,14 @@ export default async function HomePage() {
     console.error('Error fetching home data:', err)
   }
 
+  const avgRating =
+    resenas.length > 0
+      ? resenas.reduce((acc, r) => acc + Number(r.estrellas || 0), 0) / resenas.length
+      : null
+
   return (
     <>
-      <Hero productos={productos} />
+      <Hero productos={productos} avgRating={avgRating} reviewCount={resenas.length} />
       <Benefits />
       <ProductGrid productos={productos} />
       <Reviews resenas={resenas} />

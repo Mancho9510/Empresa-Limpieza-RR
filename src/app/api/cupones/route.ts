@@ -1,4 +1,3 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin, requireSuperAdmin } from '@/lib/auth/session'
 import { ValidarCuponSchema } from '@/lib/validators/schemas'
@@ -61,7 +60,7 @@ export async function GET(request: NextRequest) {
         return Response.json({ ok: false, error: 'Código inválido' }, { status: 400 })
       }
 
-      const supabase = await createServerSupabaseClient()
+      const supabase = createAdminClient()
 
       const { data, error } = await supabase
         .from('cupones')

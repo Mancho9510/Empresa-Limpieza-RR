@@ -131,7 +131,6 @@
   --transition-base: 240ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-spring: 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  --transition-spring: 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Z-Index */
   --z-base: 1;
@@ -240,9 +239,14 @@ body {
   background-image:
     radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.08) 0%, transparent 42%),
     radial-gradient(circle at 88% 82%, rgba(6, 214, 160, 0.06) 0%, transparent 38%);
-  background-attachment: fixed;
   overflow-x: clip;
   transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+@media (min-width: 1024px) {
+  body {
+    background-attachment: fixed;
+  }
 }
 
 [data-theme="dark"] body {

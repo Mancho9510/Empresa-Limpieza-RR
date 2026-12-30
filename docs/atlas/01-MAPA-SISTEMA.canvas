@@ -1,0 +1,360 @@
+{
+  "nodes": [
+    {
+      "id": "19c480451896d51f",
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "width": 410,
+      "height": 500,
+      "label": "Camino del Cliente",
+      "color": "5"
+    },
+    {
+      "id": "741ca1befcb3163a",
+      "type": "group",
+      "x": 0,
+      "y": 550,
+      "width": 410,
+      "height": 330,
+      "label": "Admin y WhatsApp Center",
+      "color": "6"
+    },
+    {
+      "id": "673a1041cb16dccd",
+      "type": "group",
+      "x": 480,
+      "y": 0,
+      "width": 430,
+      "height": 580,
+      "label": "Arquitectura Interna",
+      "color": "4"
+    },
+    {
+      "id": "50ab04996e53588c",
+      "type": "group",
+      "x": 480,
+      "y": 630,
+      "width": 430,
+      "height": 250,
+      "label": "Sentry, Producción y Tablero",
+      "color": "3"
+    },
+    {
+      "id": "62b76e82c21ffe88",
+      "type": "group",
+      "x": 990,
+      "y": 0,
+      "width": 430,
+      "height": 880,
+      "label": "Errores y Atascos Activos (7 hallazgos)",
+      "color": "1"
+    },
+    {
+      "id": "6b094b9f9fc61ae9",
+      "type": "file",
+      "x": 30,
+      "y": 45,
+      "width": 350,
+      "height": 120,
+      "color": "4",
+      "file": "02-FLUJOS/Flujo-01-Catalogo-y-Carrito.md"
+    },
+    {
+      "id": "42f282c8556ad8bd",
+      "type": "file",
+      "x": 30,
+      "y": 190,
+      "width": 350,
+      "height": 135,
+      "color": "2",
+      "file": "02-FLUJOS/Flujo-02-Checkout-Pedido-y-Notificaciones.md"
+    },
+    {
+      "id": "1a7b860c6ef8b044",
+      "type": "file",
+      "x": 30,
+      "y": 350,
+      "width": 350,
+      "height": 120,
+      "color": "2",
+      "file": "02-FLUJOS/Flujo-03-Seguimiento-y-Resenas.md"
+    },
+    {
+      "id": "aa0012ad2c64b4ba",
+      "type": "file",
+      "x": 30,
+      "y": 595,
+      "width": 350,
+      "height": 125,
+      "color": "4",
+      "file": "02-FLUJOS/Flujo-04-Panel-Admin-y-WhatsApp-Center.md"
+    },
+    {
+      "id": "5cb1a3ef64567d58",
+      "type": "file",
+      "x": 30,
+      "y": 740,
+      "width": 350,
+      "height": 115,
+      "color": "3",
+      "file": "03-ARQUITECTURA/Modulo-Panel-Admin-y-Rentabilidad.md"
+    },
+    {
+      "id": "3f88784ba75804a1",
+      "type": "file",
+      "x": 510,
+      "y": 45,
+      "width": 370,
+      "height": 145,
+      "color": "4",
+      "file": "03-ARQUITECTURA/Modulo-Tienda-Publica-y-PWA.md"
+    },
+    {
+      "id": "de61967e61fb684d",
+      "type": "file",
+      "x": 510,
+      "y": 215,
+      "width": 370,
+      "height": 165,
+      "color": "3",
+      "file": "03-ARQUITECTURA/Modulo-API-Seguridad-y-WhatsApp.md"
+    },
+    {
+      "id": "6807b3fd5c11f126",
+      "type": "file",
+      "x": 510,
+      "y": 405,
+      "width": 370,
+      "height": 145,
+      "color": "3",
+      "file": "03-ARQUITECTURA/Modulo-Datos-Supabase-y-Redis.md"
+    },
+    {
+      "id": "5a44bdf3489dbb69",
+      "type": "file",
+      "x": 510,
+      "y": 675,
+      "width": 370,
+      "height": 100,
+      "color": "4",
+      "file": "05-PRODUCCION/00-Observabilidad-y-Telemetria.md"
+    },
+    {
+      "id": "d374fa4bed25ccd2",
+      "type": "file",
+      "x": 510,
+      "y": 790,
+      "width": 370,
+      "height": 70,
+      "color": "3",
+      "file": "06-BASES/Tablero-Atascos-y-Errores.base"
+    },
+    {
+      "id": "8eb85713898c7db3",
+      "type": "file",
+      "x": 1020,
+      "y": 45,
+      "width": 370,
+      "height": 115,
+      "color": "1",
+      "file": "04-DIAGNOSTICO/AGES-001-Repositorio-Sin-Git-Inicializado.md"
+    },
+    {
+      "id": "6bfba1aef81abd08",
+      "type": "file",
+      "x": 1020,
+      "y": 180,
+      "width": 370,
+      "height": 115,
+      "color": "1",
+      "file": "04-DIAGNOSTICO/AGES-002-Sin-Suite-De-Tests-Automatizados.md"
+    },
+    {
+      "id": "0be110d0f1a565ae",
+      "type": "file",
+      "x": 1020,
+      "y": 315,
+      "width": 370,
+      "height": 115,
+      "color": "2",
+      "file": "04-DIAGNOSTICO/ERR-001-RateLimit-Proxy-FailOpen-Sin-Alerta.md"
+    },
+    {
+      "id": "0467da40f435e0f4",
+      "type": "file",
+      "x": 1020,
+      "y": 450,
+      "width": 370,
+      "height": 115,
+      "color": "2",
+      "file": "04-DIAGNOSTICO/ERR-002-Consulta-Estado-Publico-Solo-Por-Telefono.md"
+    },
+    {
+      "id": "19f5532a82c9e89e",
+      "type": "file",
+      "x": 1020,
+      "y": 585,
+      "width": 370,
+      "height": 115,
+      "color": "2",
+      "file": "04-DIAGNOSTICO/AUX-001-Sin-ErrorBoundary-Ni-NotFound-Personalizados.md"
+    },
+    {
+      "id": "52c658bf84529a97",
+      "type": "file",
+      "x": 1020,
+      "y": 720,
+      "width": 370,
+      "height": 115,
+      "color": "3",
+      "file": "04-DIAGNOSTICO/ATEC-001-Store-Duplicado-Favorites-ts-y-tsx.md"
+    }
+  ],
+  "edges": [
+    {
+      "id": "2cb3f6fd12c0f304",
+      "fromNode": "6b094b9f9fc61ae9",
+      "fromSide": "bottom",
+      "toNode": "42f282c8556ad8bd",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5",
+      "label": "comprar"
+    },
+    {
+      "id": "6a217bea315017ff",
+      "fromNode": "42f282c8556ad8bd",
+      "fromSide": "bottom",
+      "toNode": "1a7b860c6ef8b044",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5",
+      "label": "seguir / reseña"
+    },
+    {
+      "id": "f553e2e3b9be8c90",
+      "fromNode": "6b094b9f9fc61ae9",
+      "fromSide": "right",
+      "toNode": "3f88784ba75804a1",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "UI / PWA"
+    },
+    {
+      "id": "48baf7bdfda20acc",
+      "fromNode": "42f282c8556ad8bd",
+      "fromSide": "right",
+      "toNode": "de61967e61fb684d",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "POST /pedidos"
+    },
+    {
+      "id": "c82d5dd4cc142cb9",
+      "fromNode": "1a7b860c6ef8b044",
+      "fromSide": "right",
+      "toNode": "de61967e61fb684d",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "GET /estado"
+    },
+    {
+      "id": "7c5f8f25a785f03b",
+      "fromNode": "aa0012ad2c64b4ba",
+      "fromSide": "bottom",
+      "toNode": "5cb1a3ef64567d58",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "11 módulos"
+    },
+    {
+      "id": "eba55e216ebb571d",
+      "fromNode": "5cb1a3ef64567d58",
+      "fromSide": "right",
+      "toNode": "de61967e61fb684d",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "JWT + API"
+    },
+    {
+      "id": "da49675d429b2e72",
+      "fromNode": "de61967e61fb684d",
+      "fromSide": "bottom",
+      "toNode": "6807b3fd5c11f126",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "Supabase / Redis"
+    },
+    {
+      "id": "706bae7a5727cafc",
+      "fromNode": "de61967e61fb684d",
+      "fromSide": "bottom",
+      "toNode": "5a44bdf3489dbb69",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4",
+      "label": "Sentry activo"
+    },
+    {
+      "id": "6b86b26c8c347403",
+      "fromNode": "5a44bdf3489dbb69",
+      "fromSide": "right",
+      "toNode": "8eb85713898c7db3",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "1",
+      "label": "sin Git"
+    },
+    {
+      "id": "a367f5e49a8f47e4",
+      "fromNode": "de61967e61fb684d",
+      "fromSide": "right",
+      "toNode": "6bfba1aef81abd08",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "1",
+      "label": "sin tests"
+    },
+    {
+      "id": "52c49618b99fa56c",
+      "fromNode": "6807b3fd5c11f126",
+      "fromSide": "right",
+      "toNode": "0be110d0f1a565ae",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2",
+      "label": "fail-open"
+    },
+    {
+      "id": "ab588e09fa64d2c4",
+      "fromNode": "de61967e61fb684d",
+      "fromSide": "right",
+      "toNode": "0467da40f435e0f4",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2",
+      "label": "solo teléfono"
+    },
+    {
+      "id": "d1030f49fc0852af",
+      "fromNode": "3f88784ba75804a1",
+      "fromSide": "right",
+      "toNode": "19f5532a82c9e89e",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "2",
+      "label": "sin error.tsx"
+    },
+    {
+      "id": "803b17914caa30f2",
+      "fromNode": "3f88784ba75804a1",
+      "fromSide": "right",
+      "toNode": "52c658bf84529a97",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "3",
+      "label": "duplicado"
+    }
+  ]
+}

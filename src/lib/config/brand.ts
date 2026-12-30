@@ -13,9 +13,14 @@ export const FREE_SHIPPING_MIN = FREE_SHIPPING_THRESHOLD
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://limpiezarr.com'
 
-export const WA_NUMBER = (process.env.NEXT_PUBLIC_WA_NUMBER || '573228230206').replace(/\D/g, '')
-
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'limpiezarradmin@gmail.com'
+export const PUBLIC_SUPPORT_EMAIL =
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || ADMIN_EMAIL
+
+const RAW_WA_NUMBER = (process.env.NEXT_PUBLIC_WA_NUMBER || '').replace(/\D/g, '')
+export const WA_ENABLED =
+  process.env.NEXT_PUBLIC_WA_ENABLED !== 'false' && RAW_WA_NUMBER.length >= 7
+export const WA_NUMBER = WA_ENABLED ? RAW_WA_NUMBER : ''
 
 export const PAYMENT_ACCOUNT = process.env.NEXT_PUBLIC_PAYMENT_ACCOUNT || '320 334 6819'
 
@@ -71,6 +76,7 @@ export function formatWhatsAppDisplay(phone: string): string {
  */
 export function buildWhatsAppUrl(phone: string, text?: string): string {
   const normalized = normalizeWhatsAppPhone(phone)
+  if (!normalized) return ''
   if (!text) return `https://wa.me/${normalized}`
   return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`
 }

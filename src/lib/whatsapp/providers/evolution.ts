@@ -34,7 +34,7 @@ async function evoFetch<T = Record<string, unknown>>(
         apikey: apiKey,
         ...(init.headers || {}),
       },
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(25000),
       cache: 'no-store',
     })
     const json = (await res.json().catch(() => null)) as T | null
@@ -54,6 +54,34 @@ async function evoFetch<T = Record<string, unknown>>(
       error: err instanceof Error ? err.message : 'Error conectando con Evolution API',
     }
   }
+}
+
+type EvoConnectPayload = {
+  base64?: string
+  code?: string
+  pairingCode?: string
+  count?: number
+  qrcode?: { base64?: string; code?: string; pairingCode?: string; count?: number }
+  qr?: { base64?: string; code?: string; pairingCode?: string }
+  instance?: { state?: string; status?: string }
+}
+
+function extractQrPayload(data: EvoConnectPayload | null | undefined): {
+  qrBase64?: string
+  pairingCode?: string
+  state: string
+} {
+  if (!data) return { state: '' }
+  const state = String(data.instance?.state || data.instance?.status || '').toLowerCase()
+  const rawBase64 = data.base64 || data.qrcode?.base64 || data.qr?.base64 || ''
+  const qrBase64 =
+    rawBase64 && !rawBase64.startsWith('data:')
+      ? `data:image/png;base64,${rawBase64}`
+      : rawBase64 || undefined
+  const pairingCode =
+    data.pairingCode || data.qrcode?.pairingCode || data.qr?.pairingCode || data.code || undefined
+
+  return { qrBase64, pairingCode, state }
 }
 
 export function createEvolutionProvider(config: WhatsAppConfigRow): WhatsAppProviderAdapter {
@@ -103,65 +131,123 @@ export function createEvolutionProvider(config: WhatsAppConfigRow): WhatsAppProv
       return { status: 'disconnected', detail: `Estado actual: ${rawState || 'desconectado'}` }
     },
 
-    async connectQr() {
+    async connectQr(options?: { phoneNumber?: string; resetFirst?: boolean }) {
       if (!isConfigured) {
         return {
           ok: false,
-          status: 'unconfigured',
+          status: 'unconfigured' as WhatsAppConnectionStatus,
           message: 'Configura primero la URL de Render y el API Key de Evolution API.',
         }
       }
 
-      // 1. Ensure instance exists (ignore if already created)
-      await evoFetch(baseUrl, apiKey, '/instance/create', {
+      const cleanPhone = options?.phoneNumber?.replace(/\D/g, '')
+      const normalizedPhone = cleanPhone && cleanPhone.length >= 7 ? normalizeWhatsAppPhone(cleanPhone) : ''
+
+      if (options?.resetFirst) {
+        await evoFetch(baseUrl, apiKey, `/instance/logout/${instance}`, { method: 'DELETE' })
+        await evoFetch(baseUrl, apiKey, `/instance/delete/${instance}`, { method: 'DELETE' })
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+
+      // 1. Ensure instance exists and check if create already returns QR
+      const createRes = await evoFetch<EvoConnectPayload>(baseUrl, apiKey, '/instance/create', {
         method: 'POST',
         body: JSON.stringify({
           instanceName: decodeURIComponent(instance),
           integration: 'WHATSAPP-BAILEYS',
           qrcode: true,
+          ...(normalizedPhone ? { number: normalizedPhone } : {}),
         }),
       })
 
-      // 2. Fetch QR / connection payload
-      const res = await evoFetch<{
-        base64?: string
-        code?: string
-        pairingCode?: string
-        qrcode?: { base64?: string; code?: string; pairingCode?: string }
-        instance?: { state?: string; status?: string }
-      }>(baseUrl, apiKey, `/instance/connect/${instance}`, { method: 'GET' })
-
-      if (!res.ok || !res.data) {
+      if (createRes.status === 401) {
         return {
           ok: false,
-          status: 'disconnected',
-          message: res.error || 'No se pudo generar el código QR.',
+          status: 'disconnected' as WhatsAppConnectionStatus,
+          message:
+            'API Key rechazada por Evolution API (401). Verifica que coincida exactamente con AUTHENTICATION_API_KEY en Render.',
         }
       }
 
-      const state = String(res.data.instance?.state || res.data.instance?.status || '').toLowerCase()
-      if (state === 'open') {
-        return {
-          ok: true,
-          status: 'connected',
-          message: 'La instancia ya está conectada.',
+      if (createRes.ok) {
+        const createdQr = extractQrPayload(createRes.data)
+        if (createdQr.state === 'open') {
+          return {
+            ok: true,
+            status: 'connected' as WhatsAppConnectionStatus,
+            message: 'La instancia ya está conectada.',
+          }
+        }
+        if (createdQr.qrBase64 || createdQr.pairingCode) {
+          return {
+            ok: true,
+            qrBase64: createdQr.qrBase64,
+            pairingCode: createdQr.pairingCode,
+            status: 'connecting' as WhatsAppConnectionStatus,
+            message: createdQr.qrBase64
+              ? 'Escanea el código QR desde WhatsApp → Dispositivos vinculados.'
+              : 'Código de emparejamiento generado.',
+          }
         }
       }
 
-      const rawBase64 = res.data.base64 || res.data.qrcode?.base64 || ''
-      const qrBase64 =
-        rawBase64 && !rawBase64.startsWith('data:')
-          ? `data:image/png;base64,${rawBase64}`
-          : rawBase64
+      // 2. Poll GET /instance/connect/{instance} up to 4 times (Baileys cold start / count: 0)
+      const connectPath = normalizedPhone
+        ? `/instance/connect/${instance}?number=${encodeURIComponent(normalizedPhone)}`
+        : `/instance/connect/${instance}`
+
+      let lastRes: { ok: boolean; status: number; data: EvoConnectPayload | null; error?: string } | null = null
+
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (attempt > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+        }
+
+        const res = await evoFetch<EvoConnectPayload>(baseUrl, apiKey, connectPath, { method: 'GET' })
+        lastRes = res
+
+        if (res.status === 401) {
+          return {
+            ok: false,
+            status: 'disconnected' as WhatsAppConnectionStatus,
+            message:
+              'API Key rechazada por Evolution API (401). Verifica que coincida exactamente con AUTHENTICATION_API_KEY en Render.',
+          }
+        }
+
+        if (res.ok && res.data) {
+          const parsed = extractQrPayload(res.data)
+          if (parsed.state === 'open') {
+            return {
+              ok: true,
+              status: 'connected' as WhatsAppConnectionStatus,
+              message: 'La instancia ya está conectada.',
+            }
+          }
+          if (parsed.qrBase64 || parsed.pairingCode) {
+            return {
+              ok: true,
+              qrBase64: parsed.qrBase64,
+              pairingCode: parsed.pairingCode,
+              status: 'connecting' as WhatsAppConnectionStatus,
+              message: parsed.qrBase64
+                ? 'Escanea el código QR desde WhatsApp → Dispositivos vinculados.'
+                : 'Código de emparejamiento generado.',
+            }
+          }
+        }
+      }
+
+      const rawDetail = lastRes?.error
+        ? lastRes.error
+        : lastRes?.data
+        ? JSON.stringify(lastRes.data).slice(0, 160)
+        : 'sin respuesta'
 
       return {
-        ok: true,
-        qrBase64: qrBase64 || undefined,
-        pairingCode: res.data.pairingCode || res.data.qrcode?.pairingCode || res.data.code,
-        status: qrBase64 ? 'connecting' : 'disconnected',
-        message: qrBase64
-          ? 'Escanea el código QR desde WhatsApp → Dispositivos vinculados.'
-          : 'Sin QR disponible aún; verifica el estado en unos segundos.',
+        ok: false,
+        status: 'disconnected' as WhatsAppConnectionStatus,
+        message: `Evolution API no devolvió el QR tras 4 intentos (${rawDetail}). Prueba "Reiniciar instancia" o verifica CONFIG_SESSION_PHONE_VERSION en Render.`,
       }
     },
 

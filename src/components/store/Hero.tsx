@@ -14,17 +14,27 @@ import {
   Package,
 } from 'lucide-react'
 import { useCart } from '@/lib/store/cart-store'
-import { LrrButton, LrrBadge, WhatsAppIcon, useToast } from '@/components/ui'
-import { WA_NUMBER, buildWhatsAppUrl } from '@/lib/config/brand'
+import {
+  LrrButton,
+  LrrLinkButton,
+  LrrIconButton,
+  LrrCard,
+  LrrBadge,
+  WhatsAppIcon,
+  useToast,
+} from '@/components/ui'
+import { WA_ENABLED, WA_NUMBER, buildWhatsAppUrl } from '@/lib/config/brand'
 import { fmtCOP } from '@/lib/utils/format'
 import type { ProductoAPI } from '@/lib/store/api-client'
 import styles from './Hero.module.css'
 
 interface HeroProps {
   productos?: ProductoAPI[]
+  avgRating?: number | null
+  reviewCount?: number
 }
 
-export default function Hero({ productos = [] }: HeroProps) {
+export default function Hero({ productos = [], avgRating = null, reviewCount }: HeroProps) {
   const inStockProducts = productos.filter(
     (p) => p.stock === null || p.stock === undefined || p.stock > 0
   )
@@ -61,9 +71,21 @@ export default function Hero({ productos = [] }: HeroProps) {
 
   useEffect(() => {
     if (isPaused || carouselProducts.length <= 1) return
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return
+    }
     const timer = setInterval(next, 3800)
     return () => clearInterval(timer)
   }, [isPaused, carouselProducts.length, next])
+
+  const displayRating =
+    typeof avgRating === 'number' && Number.isFinite(avgRating) && avgRating > 0
+      ? avgRating.toFixed(1)
+      : '4.9'
+  const ratingLabel =
+    typeof reviewCount === 'number' && reviewCount > 0
+      ? `Calificación (${reviewCount})`
+      : 'Calificación'
 
   return (
     <section className={styles.hero} id="hero">
@@ -85,19 +107,29 @@ export default function Hero({ productos = [] }: HeroProps) {
           </p>
 
           <div className={styles.ctas}>
-            <a href="#productos" className="btn btn-primary btn-lg">
-              <ShoppingBag size={18} />
+            <LrrLinkButton href="#productos" size="lg" leftIcon={<ShoppingBag size={18} />}>
               Ver Productos
-            </a>
-            <a
-              href={buildWhatsAppUrl(WA_NUMBER)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-secondary btn-lg"
-            >
-              <WhatsAppIcon size={18} />
-              WhatsApp
-            </a>
+            </LrrLinkButton>
+            {WA_ENABLED ? (
+              <LrrLinkButton
+                href={buildWhatsAppUrl(WA_NUMBER)}
+                external
+                variant="secondary"
+                size="lg"
+                leftIcon={<WhatsAppIcon size={18} />}
+              >
+                WhatsApp
+              </LrrLinkButton>
+            ) : (
+              <LrrLinkButton
+                href="/pedidos"
+                variant="secondary"
+                size="lg"
+                leftIcon={<Package size={18} />}
+              >
+                Rastrear Pedido
+              </LrrLinkButton>
+            )}
           </div>
 
           <div className={styles.stats}>
@@ -108,9 +140,9 @@ export default function Hero({ productos = [] }: HeroProps) {
             <div className={styles.statDivider} />
             <div className={styles.stat}>
               <span className={`${styles.statNum} tabular-nums`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                4.9 <Star size={18} fill="var(--color-amber)" color="var(--color-amber)" />
+                {displayRating} <Star size={18} fill="var(--color-amber)" color="var(--color-amber)" />
               </span>
-              <span className={styles.statLabel}>Calificación</span>
+              <span className={styles.statLabel}>{ratingLabel}</span>
             </div>
             <div className={styles.statDivider} />
             <div className={styles.stat}>
@@ -168,23 +200,23 @@ export default function Hero({ productos = [] }: HeroProps) {
                             <span className={`${styles.heroCardPrice} tabular-nums`}>{fmtCOP(p.precio)}</span>
                             {qty > 0 ? (
                               <div className={styles.heroQtyControls} onClick={(e) => e.stopPropagation()}>
-                                <button
-                                  type="button"
-                                  className="btn btn-icon btn-sm btn-secondary"
+                                <LrrIconButton
+                                  variant="secondary"
+                                  size="sm"
+                                  label="Quitar uno"
                                   onClick={() => updateQty(p.id, qty - 1)}
-                                  aria-label="Quitar uno"
                                 >
                                   <Minus size={14} />
-                                </button>
+                                </LrrIconButton>
                                 <span className={`${styles.heroQtyVal} tabular-nums`}>{qty}</span>
-                                <button
-                                  type="button"
-                                  className="btn btn-icon btn-sm btn-secondary"
+                                <LrrIconButton
+                                  variant="secondary"
+                                  size="sm"
+                                  label="Agregar uno"
                                   onClick={() => updateQty(p.id, qty + 1)}
-                                  aria-label="Agregar uno"
                                 >
                                   <Plus size={14} />
-                                </button>
+                                </LrrIconButton>
                               </div>
                             ) : (
                               <LrrButton
@@ -241,12 +273,12 @@ export default function Hero({ productos = [] }: HeroProps) {
             </div>
           ) : (
             <div className={styles.emojiGrid}>
-              <div className="lrr-card" style={{ padding: '24px' }}>
+              <LrrCard padding="24px">
                 <Sparkles size={42} color="var(--color-primary)" />
-              </div>
-              <div className="lrr-card" style={{ padding: '24px' }}>
+              </LrrCard>
+              <LrrCard padding="24px">
                 <Package size={42} color="var(--color-accent)" />
-              </div>
+              </LrrCard>
             </div>
           )}
         </div>

@@ -1,9 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { parseOrderCode } from '@/lib/orders/pricing'
 import { NextRequest } from 'next/server'
 
 /**
- * GET /api/historial?telefono=XXX
- * Público: obtener historial de pedidos por teléfono (sin datos sensibles).
+ * GET /api/historial?telefono=XXX&codigo=LRR-00042
+ * Público (segundo factor ligero): requiere teléfono + número de pedido
+ * para evitar exposición de historial de terceros.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -14,15 +16,36 @@ export async function GET(request: NextRequest) {
       return Response.json({ ok: false, error: 'Teléfono inválido' }, { status: 400 })
     }
 
+    const codigoRaw =
+      request.nextUrl.searchParams.get('codigo') ||
+      request.nextUrl.searchParams.get('pedido')
+    const orderId = parseOrderCode(codigoRaw)
+
+    if (!orderId) {
+      return Response.json(
+        {
+          ok: false,
+          error:
+            'Ingresa también el número de tu pedido (ej. LRR-00042 o 42) para proteger tus datos.',
+        },
+        { status: 400 }
+      )
+    }
+
+    const tSpace =
+      telefono.length === 10
+        ? `${telefono.slice(0, 3)} ${telefono.slice(3, 6)} ${telefono.slice(6)}`
+        : telefono
+
     const supabase = createAdminClient()
 
     const { data, error } = await supabase
       .from('pedidos')
       .select('id, fecha, productos, total, estado_pago, estado_envio')
-      .eq('telefono', telefono)
+      .eq('id', orderId)
+      .or(`telefono.eq.${telefono},telefono.eq.${tSpace}`)
       .eq('archivado', false)
-      .order('fecha', { ascending: false })
-      .limit(20)
+      .limit(1)
 
     if (error) throw error
 

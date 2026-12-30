@@ -2,9 +2,15 @@
  * Design System Oficial Limpieza RR — Fuente Única de Primitives UI
  */
 export { LrrButton, type LrrButtonProps, type LrrButtonVariant, type LrrButtonSize } from './primitives/LrrButton'
+export { LrrLinkButton, type LrrLinkButtonProps } from './primitives/LrrLinkButton'
+export { LrrIconButton, type LrrIconButtonProps } from './primitives/LrrIconButton'
 export { LrrCard, type LrrCardProps } from './primitives/LrrCard'
 export { LrrStatCard, type LrrStatCardProps, type LrrStatAccent } from './primitives/LrrStatCard'
 export { LrrBadge, type LrrBadgeProps, type LrrBadgeVariant } from './primitives/LrrBadge'
+export { LrrAlert, type LrrAlertProps, type LrrAlertVariant } from './primitives/LrrAlert'
+export { LrrList, LrrListItem, type LrrListProps, type LrrListItemProps } from './primitives/LrrList'
+export { LrrTable, type LrrTableProps } from './primitives/LrrTable'
+export { LrrSkeleton, type LrrSkeletonProps } from './primitives/LrrSkeleton'
 export { LrrModal, type LrrModalProps } from './primitives/LrrModal'
 export { LrrConfirmModal, type LrrConfirmModalProps } from './primitives/LrrConfirmModal'
 export { LrrSearchInput, type LrrSearchInputProps } from './primitives/LrrSearchInput'

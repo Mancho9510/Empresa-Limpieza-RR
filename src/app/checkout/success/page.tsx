@@ -12,18 +12,29 @@ import {
   ArrowLeft,
   Mail,
   Tag,
+  Info,
+  PackageSearch,
 } from 'lucide-react'
 import styles from './success.module.css'
 import { postResena } from '@/lib/store/api-client'
 import {
+  LrrAlert,
   LrrButton,
+  LrrCard,
+  LrrLinkButton,
   LrrBadge,
   LrrModal,
   LrrTextArea,
   WhatsAppIcon,
   useToast,
 } from '@/components/ui'
-import { PAYMENT_ACCOUNT, WA_NUMBER, buildWhatsAppUrl } from '@/lib/config/brand'
+import {
+  PAYMENT_ACCOUNT,
+  PUBLIC_SUPPORT_EMAIL,
+  WA_ENABLED,
+  WA_NUMBER,
+  buildWhatsAppUrl,
+} from '@/lib/config/brand'
 import { PAYMENT_METHOD_LABELS } from '@/lib/constants/orders'
 import { fmtCOP } from '@/lib/utils/format'
 
@@ -76,23 +87,25 @@ export default function CheckoutSuccessPage() {
           const data: OrderData = JSON.parse(raw)
           setOrder(data)
 
-          const orderId = `LRR-${String(data.id || '?').padStart(5, '0')}`
-          const pago = PAYMENT_METHOD_LABELS[data.pago] || data.pago
-          let msg = `¡Hola Limpieza RR! Acabo de confirmar mi pedido *${orderId}*\n\n`
-          msg += `*Nombre:* ${data.nombre}\n`
-          msg += `*Teléfono:* ${data.telefono}\n`
-          msg += `*Dirección:* ${data.direccion}${data.casa ? `, ${data.casa}` : ''}, ${data.barrio} (${data.ciudad})\n`
-          if (data.zona_envio) msg += `*Zona:* ${data.zona_envio}\n`
-          msg += `*Método de pago:* ${pago}\n\n`
-          msg += `*Productos:*\n`
-          data.items?.forEach((item) => {
-            msg += `• ${item.nombre}${item.tamano ? ` ${item.tamano}` : ''} ×${item.qty} = ${fmtCOP(item.precio * item.qty)}\n`
-          })
-          msg += `\n*Total:* ${fmtCOP(data.total)} + envío\n`
-          if (data.pago !== 'CONTRA_ENTREGA') {
-            msg += `\n_Adjunto el comprobante de pago._`
+          if (WA_ENABLED) {
+            const orderId = `LRR-${String(data.id || '?').padStart(5, '0')}`
+            const pago = PAYMENT_METHOD_LABELS[data.pago] || data.pago
+            let msg = `¡Hola Limpieza RR! Acabo de confirmar mi pedido *${orderId}*\n\n`
+            msg += `*Nombre:* ${data.nombre}\n`
+            msg += `*Teléfono:* ${data.telefono}\n`
+            msg += `*Dirección:* ${data.direccion}${data.casa ? `, ${data.casa}` : ''}, ${data.barrio} (${data.ciudad})\n`
+            if (data.zona_envio) msg += `*Zona:* ${data.zona_envio}\n`
+            msg += `*Método de pago:* ${pago}\n\n`
+            msg += `*Productos:*\n`
+            data.items?.forEach((item) => {
+              msg += `• ${item.nombre}${item.tamano ? ` ${item.tamano}` : ''} ×${item.qty} = ${fmtCOP(item.precio * item.qty)}\n`
+            })
+            msg += `\n*Total:* ${fmtCOP(data.total)} + envío\n`
+            if (data.pago !== 'CONTRA_ENTREGA') {
+              msg += `\n_Adjunto el comprobante de pago._`
+            }
+            setWaLink(buildWhatsAppUrl(WA_NUMBER, msg))
           }
-          setWaLink(buildWhatsAppUrl(WA_NUMBER, msg))
         }
       } catch {
         // ignore
@@ -115,7 +128,7 @@ export default function CheckoutSuccessPage() {
 
   return (
     <div className={styles.page}>
-      <div className={`lrr-card ${styles.card}`}>
+      <LrrCard className={styles.card} padding="0">
         <div
           style={{
             width: '64px',
@@ -209,16 +222,39 @@ export default function CheckoutSuccessPage() {
         )}
 
         <div className={styles.actions}>
-          {waLink && (
-            <a
+          {WA_ENABLED && waLink ? (
+            <LrrLinkButton
               href={waLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-whatsapp btn-lg"
+              external
+              variant="whatsapp"
+              size="lg"
+              leftIcon={<WhatsAppIcon size={18} />}
               onClick={() => setShowReview(true)}
             >
-              <WhatsAppIcon size={18} /> Confirmar por WhatsApp
-            </a>
+              Confirmar por WhatsApp
+            </LrrLinkButton>
+          ) : (
+            <>
+              <LrrAlert variant="info" icon={<Info size={16} />} style={{ width: '100%' }}>
+                Tu pedido quedó guardado correctamente. Mientras migramos nuestra línea de WhatsApp, envía tu comprobante o dudas a{' '}
+                <strong>{PUBLIC_SUPPORT_EMAIL}</strong>.
+              </LrrAlert>
+              <LrrLinkButton
+                href={`mailto:${PUBLIC_SUPPORT_EMAIL}?subject=${encodeURIComponent(`Comprobante pedido ${orderId}`)}`}
+                size="lg"
+                leftIcon={<Mail size={18} />}
+                onClick={() => setShowReview(true)}
+              >
+                Enviar comprobante por correo
+              </LrrLinkButton>
+              <LrrLinkButton
+                href="/pedidos"
+                variant="secondary"
+                leftIcon={<PackageSearch size={16} />}
+              >
+                Rastrear mi pedido
+              </LrrLinkButton>
+            </>
           )}
           <LrrButton
             variant="ghost"
@@ -231,7 +267,7 @@ export default function CheckoutSuccessPage() {
             Volver a la tienda
           </LrrButton>
         </div>
-      </div>
+      </LrrCard>
 
       <LrrModal
         isOpen={showReview}

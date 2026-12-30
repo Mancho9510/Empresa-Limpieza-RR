@@ -6,14 +6,14 @@ import { requireSuperAdmin } from '@/lib/auth/session'
 
 const CreateUserSchema = z.object({
   email: z.string().email('Correo inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres'),
+  password: z.string().min(10, 'Mínimo 10 caracteres'),
   role: z.enum(['admin', 'superadmin']).default('admin'),
 })
 
 const UpdateUserSchema = z.object({
   id: z.union([z.string(), z.number()]).transform(String).refine((s) => s.length > 0),
   role: z.enum(['admin', 'superadmin']).optional(),
-  password: z.string().min(6, 'Mínimo 6 caracteres').optional().or(z.literal('')),
+  password: z.string().min(10, 'Mínimo 10 caracteres').optional().or(z.literal('')),
 })
 
 /**
@@ -116,7 +116,7 @@ export async function PATCH(request: NextRequest) {
 
     const updateFields: Record<string, unknown> = {}
     if (role) updateFields.role = role
-    if (password && password.length >= 6) {
+    if (password && password.length >= 10) {
       updateFields.password_hash = await hash(password, 10)
     }
 

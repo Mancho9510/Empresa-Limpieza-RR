@@ -269,7 +269,8 @@ export function fetchWhatsAppConnection() {
 }
 
 export function postWhatsAppConnectionAction(
-  action: 'connect' | 'disconnect' | 'sync_groups'
+  action: 'connect' | 'reset' | 'disconnect' | 'sync_groups',
+  payload?: { phoneNumber?: string }
 ) {
   return apiFetch<{
     ok: boolean
@@ -280,7 +281,7 @@ export function postWhatsAppConnectionAction(
     groups?: RemoteWhatsAppGroup[]
   }>('/whatsapp/connection', {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, ...(payload || {}) }),
   })
 }
 
@@ -429,7 +430,7 @@ export interface PedidoAPI {
 
 export interface CalificacionAPI {
   id: number
-  telefono: string
+  telefono?: string
   estrellas: number
   comentario: string
   fecha?: string

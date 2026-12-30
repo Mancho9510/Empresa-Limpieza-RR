@@ -16,9 +16,12 @@ import {
 } from 'lucide-react'
 import {
   LrrButton,
+  LrrLinkButton,
   LrrCard,
   LrrBadge,
   LrrEmptyState,
+  LrrList,
+  LrrListItem,
   LrrTextInput,
   LrrTextArea,
   useToast,
@@ -156,6 +159,7 @@ function ReviewForm({ onSuccess }: { onSuccess?: () => void }) {
 
 export default function PedidosClient() {
   const [telefono, setTelefono] = useState('')
+  const [codigo, setCodigo] = useState('')
   const [pedidos, setPedidos] = useState<TrackingOrder[]>([])
   const [searched, setSearched] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -169,17 +173,24 @@ export default function PedidosClient() {
       toast('Ingresa al menos 7 dígitos de tu teléfono', 'warning')
       return
     }
+    const cleanCode = codigo.trim()
+    if (!cleanCode) {
+      toast('Ingresa tu número de pedido (ej. LRR-00042 o 42)', 'warning')
+      return
+    }
 
     setLoading(true)
     try {
-      const res = await fetch(`/api/pedidos/tracking?telefono=${clean}`)
+      const res = await fetch(
+        `/api/pedidos/tracking?telefono=${clean}&codigo=${encodeURIComponent(cleanCode)}`
+      )
       const data = await res.json()
 
       if (data.ok) {
         setPedidos(data.data || [])
         setSearched(true)
         if ((data.data || []).length === 0) {
-          toast('No encontramos pedidos con este número', 'warning')
+          toast('No encontramos un pedido que coincida con ese teléfono y número', 'warning')
         }
       } else {
         toast(data.error || 'No pudimos consultar tus pedidos', 'error')
@@ -201,19 +212,28 @@ export default function PedidosClient() {
             <Package size={28} color="var(--color-primary)" /> Rastrear mi pedido
           </h1>
           <p className={styles.subtitle}>
-            Ingresa el número de WhatsApp con el que hiciste tu pedido para ver su estado en tiempo real.
+            Ingresa el teléfono y el número de tu pedido (ej. LRR-00042 o 42) para proteger tu información y ver su estado en tiempo real.
           </p>
         </div>
 
         <form onSubmit={handleSearch} className={styles.searchForm}>
           <input
             type="tel"
-            placeholder="Ej: 3001234567"
+            placeholder="Teléfono (Ej: 3001234567)"
             className="form-input"
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
             required
             id="telefono-rastreo"
+          />
+          <input
+            type="text"
+            placeholder="N° de pedido (Ej: LRR-00042 o 42)"
+            className="form-input tabular-nums"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            required
+            id="codigo-rastreo"
           />
           <LrrButton
             type="submit"
@@ -231,9 +251,9 @@ export default function PedidosClient() {
             title="No encontramos pedidos"
             description="Verifica que el número sea el mismo con el que realizaste tu compra."
             action={
-              <Link href="/#productos" className="btn btn-primary">
+              <LrrLinkButton href="/#productos">
                 Hacer un pedido
-              </Link>
+              </LrrLinkButton>
             }
           />
         )}
@@ -310,19 +330,25 @@ export default function PedidosClient() {
                   <strong className={styles.articulosTitle} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <Package size={15} color="var(--color-primary)" /> Artículos
                   </strong>
-                  <ul className={styles.articulosList}>
+                  <LrrList variant="compact" className={styles.articulosList}>
                     {p.productos_json?.map((item, i) => (
-                      <li key={i} className={styles.articuloItem}>
-                        <span>
-                          {item.nombre}
-                          {item.tamano ? ` (${item.tamano})` : ''}
-                        </span>
-                        <span className={`${styles.articuloQty} tabular-nums`}>
-                          ×{item.qty || item.cantidad || 1}
-                        </span>
-                      </li>
+                      <LrrListItem
+                        key={i}
+                        className={styles.articuloItem}
+                        title={
+                          <>
+                            {item.nombre}
+                            {item.tamano ? ` (${item.tamano})` : ''}
+                          </>
+                        }
+                        right={
+                          <span className={styles.articuloQty}>
+                            ×{item.qty || item.cantidad || 1}
+                          </span>
+                        }
+                      />
                     ))}
-                  </ul>
+                  </LrrList>
                 </div>
 
                 {isDelivered && (

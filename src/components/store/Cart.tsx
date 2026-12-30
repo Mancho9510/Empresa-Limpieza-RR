@@ -15,7 +15,8 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useCart } from '@/lib/store/cart-store'
-import { LrrButton, LrrEmptyState, WhatsAppIcon, useToast } from '@/components/ui'
+import { LrrButton, LrrLinkButton, LrrEmptyState, WhatsAppIcon, useToast } from '@/components/ui'
+import { WA_ENABLED } from '@/lib/config/brand'
 import {
   fetchProductos,
   validarCupon,
@@ -369,17 +370,19 @@ export default function Cart({ isOpen, onClose, onCheckout }: CartProps) {
               >
                 Finalizar compra
               </LrrButton>
-              <a
-                href={whatsappOrderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-whatsapp btn-sm"
-                style={{ width: '100%', justifyContent: 'center' }}
-                id="cart-whatsapp-order"
-              >
-                <WhatsAppIcon size={16} />
-                Pedir este carrito por WhatsApp
-              </a>
+              {WA_ENABLED && whatsappOrderUrl && (
+                <LrrLinkButton
+                  href={whatsappOrderUrl}
+                  external
+                  variant="whatsapp"
+                  size="sm"
+                  fullWidth
+                  leftIcon={<WhatsAppIcon size={16} />}
+                  id="cart-whatsapp-order"
+                >
+                  Pedir este carrito por WhatsApp
+                </LrrLinkButton>
+              )}
               <LrrButton variant="ghost" size="sm" fullWidth onClick={clearCart}>
                 Vaciar carrito
               </LrrButton>

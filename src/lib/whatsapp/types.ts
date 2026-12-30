@@ -92,7 +92,7 @@ export interface SendMessageResult {
 
 export interface WhatsAppProviderAdapter {
   getStatus: () => Promise<{ status: WhatsAppConnectionStatus; detail: string }>
-  connectQr: () => Promise<{
+  connectQr: (options?: { phoneNumber?: string; resetFirst?: boolean }) => Promise<{
     ok: boolean
     qrBase64?: string
     pairingCode?: string

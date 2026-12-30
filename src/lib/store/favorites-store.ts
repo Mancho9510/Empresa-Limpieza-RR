@@ -57,16 +57,17 @@ export function useFavorites() {
   const favorites = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   const isFavorite = useCallback(
-    (id: string) => favorites.includes(id),
+    (id: string) => favorites.includes(String(id)),
     [favorites]
   )
 
   const toggleFavorite = useCallback((id: string): boolean => {
-    const exists = state.includes(id)
+    const safeId = String(id)
+    const exists = state.includes(safeId)
     if (exists) {
-      state = state.filter((item) => item !== id)
+      state = state.filter((item) => item !== safeId)
     } else {
-      state = [...state, id]
+      state = [...state, safeId]
     }
     emitChange()
     return !exists

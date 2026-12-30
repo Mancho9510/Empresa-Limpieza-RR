@@ -4,10 +4,16 @@ import { PedidoSchema, ActualizarEstadoSchema } from '@/lib/validators/schemas'
 import { ADMIN_EMAIL } from '@/lib/config/brand'
 import { classifyClient, SHIPPING_STATUSES } from '@/lib/constants/orders'
 import { sanitizePostgrestSearch } from '@/lib/utils/format'
+import { calculateOrderTotals } from '@/lib/orders/pricing'
 import { Resend } from 'resend'
 import { generateClientEmailHtml, generateAdminEmailHtml } from '@/lib/emails/InvoiceEmail'
 import { NextRequest, after } from 'next/server'
-import { orderRateLimit } from '@/lib/ratelimit'
+import {
+  getClientIp,
+  orderRateLimit,
+  reportRateLimitFailOpen,
+  warnMissingRateLimitConfig,
+} from '@/lib/ratelimit'
 import {
   triggerOrderWhatsAppAutomation,
   type OrderAutomationEvent,
@@ -20,6 +26,7 @@ interface CreateOrderOptions {
   estadoPago?: 'PENDIENTE' | 'PAGADO'
   estadoEnvio?: string
   sendEmails?: boolean
+  allowCustomShipping?: boolean
 }
 
 /**
@@ -74,13 +81,15 @@ async function createOrderInternal(
     serverSubtotal = parsedData.subtotal
   }
 
-  // ─── Validar cupón en servidor ──────────────────────────
-  let serverDiscount = 0
-  let appliedCoupon: {
+  // ─── Validar cupón y envío en servidor ──────────────────
+  let couponRow: {
     codigo: string
     tipo: string
     valor: number
+    usos_maximos: number | null
     usos_actuales: number | null
+    vencimiento: string | null
+    activo: boolean
   } | null = null
   const rawCoupon = parsedData.cupon?.trim().toUpperCase()
 
@@ -93,24 +102,20 @@ async function createOrderInternal(
       .single()
 
     if (dbCoupon) {
-      const notExpired = !dbCoupon.vencimiento || new Date(dbCoupon.vencimiento) >= new Date()
-      const hasUsesLeft =
-        dbCoupon.usos_maximos == null ||
-        (dbCoupon.usos_actuales || 0) < dbCoupon.usos_maximos
-
-      if (notExpired && hasUsesLeft) {
-        appliedCoupon = dbCoupon
-        if (dbCoupon.tipo === 'PORCENTAJE') {
-          serverDiscount = Math.round(serverSubtotal * (Number(dbCoupon.valor) / 100))
-        } else {
-          serverDiscount = Math.min(serverSubtotal, Number(dbCoupon.valor))
-        }
-      }
+      couponRow = dbCoupon
     }
   }
 
-  const costoEnvio = Number(parsedData.costo_envio || 0)
-  const serverTotal = Math.max(0, serverSubtotal - serverDiscount + costoEnvio)
+  const totals = calculateOrderTotals({
+    subtotal: serverSubtotal,
+    coupon: couponRow,
+    allowCustomShipping: Boolean(options.allowCustomShipping),
+    requestedShipping: parsedData.costo_envio,
+  })
+  const appliedCoupon = totals.couponApplied ? couponRow : null
+  const serverDiscount = totals.discount
+  const costoEnvio = totals.shippingCost
+  const serverTotal = totals.total
 
   const { correo, ...dbData } = parsedData
 
@@ -118,7 +123,8 @@ async function createOrderInternal(
     ...dbData,
     cupon: appliedCoupon ? appliedCoupon.codigo : '',
     descuento: serverDiscount,
-    subtotal: serverSubtotal,
+    costo_envio: costoEnvio,
+    subtotal: totals.subtotal,
     total: serverTotal,
     productos_json: enrichedProducts,
     productos:
@@ -349,6 +355,7 @@ export async function POST(request: NextRequest) {
             estadoPago,
             estadoEnvio,
             sendEmails: Boolean(parsed.data.correo),
+            allowCustomShipping: true,
           })
           after(() => triggerOrderWhatsAppAutomation('order_created', result.pedido))
           return Response.json({ ok: true, id: result.id, pedido: result.pedido })
@@ -425,8 +432,10 @@ export async function POST(request: NextRequest) {
     }
 
     // ─── Nuevo pedido (público) ──────────────────────────────
-    const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1'
-    if (orderRateLimit) {
+    const ip = getClientIp(request.headers)
+    if (!orderRateLimit) {
+      warnMissingRateLimitConfig('pedidos')
+    } else {
       try {
         const { success } = await orderRateLimit.limit(ip)
         if (!success) {
@@ -436,7 +445,7 @@ export async function POST(request: NextRequest) {
           )
         }
       } catch (rlError) {
-        console.warn('Error en rate limit (posiblemente falta config Upstash). Ignorando.', rlError)
+        reportRateLimitFailOpen('pedidos', rlError)
       }
     }
 
@@ -448,7 +457,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const result = await createOrderInternal(parsed.data, { sendEmails: true })
+    const result = await createOrderInternal(parsed.data, {
+      sendEmails: true,
+      allowCustomShipping: false,
+    })
     after(() => triggerOrderWhatsAppAutomation('order_created', result.pedido))
     return Response.json({ ok: true, id: result.id, pedido: result.pedido })
   } catch (err: unknown) {

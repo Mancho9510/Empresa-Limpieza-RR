@@ -1,6 +1,7 @@
 'use client'
 
 import { Star, ShieldCheck } from 'lucide-react'
+import { LrrCard } from '@/components/ui'
 import styles from './Reviews.module.css'
 import type { CalificacionAPI } from '@/lib/store/api-client'
 
@@ -65,7 +66,7 @@ export default function Reviews({ resenas }: { resenas: CalificacionAPI[] }) {
         <div className={styles.scrollContainer}>
           <div className={styles.track}>
             {[...displayResenas, ...displayResenas].map((r, i) => (
-              <div key={i} className={`lrr-card ${styles.card}`}>
+              <LrrCard key={i} className={styles.card} padding="0">
                 <div className={styles.stars} style={{ display: 'flex', gap: '4px' }}>
                   {Array.from({ length: r.estrellas || 5 }).map((_, idx) => (
                     <Star
@@ -86,7 +87,7 @@ export default function Reviews({ resenas }: { resenas: CalificacionAPI[] }) {
                     <span>{r.telefono ? `Termina en ${r.telefono.slice(-4)}` : 'Bogotá, CO'}</span>
                   </div>
                 </div>
-              </div>
+              </LrrCard>
             ))}
           </div>
         </div>

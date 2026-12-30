@@ -96,8 +96,8 @@ export default function UsuariosClient({ currentUserId }: { currentUserId: strin
           await loadData()
         }
       } else {
-        if (password.trim().length < 6) {
-          toast('La contraseña debe tener al menos 6 caracteres', 'warning')
+        if (password.trim().length < 10) {
+          toast('La contraseña debe tener al menos 10 caracteres', 'warning')
           setSaving(false)
           return
         }

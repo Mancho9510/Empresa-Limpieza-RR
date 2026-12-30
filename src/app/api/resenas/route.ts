@@ -1,9 +1,13 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/session'
 import { CalificacionSchema } from '@/lib/validators/schemas'
 import { NextRequest } from 'next/server'
 import { redis } from '@/lib/redis'
+import {
+  getClientIp,
+  reportRateLimitFailOpen,
+  warnMissingRateLimitConfig,
+} from '@/lib/ratelimit'
 import { Ratelimit } from '@upstash/ratelimit'
 import { z } from 'zod'
 
@@ -53,11 +57,11 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    const supabase = await createServerSupabaseClient()
+    const supabase = createAdminClient()
 
     const { data, error } = await supabase
       .from('calificaciones')
-      .select('id, telefono, estrellas, comentario, fecha')
+      .select('id, estrellas, comentario, fecha')
       .eq('aprobado', true)
       .order('fecha', { ascending: false })
       .limit(20)
@@ -70,7 +74,7 @@ export async function GET(request: NextRequest) {
 
     return Response.json({
       ok: true,
-      data: data || [],
+      data: (data || []).map((r) => ({ ...r, telefono: '' })),
       stats: {
         total,
         avg: parseFloat(avg),
@@ -90,9 +94,11 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    if (reviewLimit) {
+    if (!reviewLimit) {
+      warnMissingRateLimitConfig('resenas')
+    } else {
       try {
-        const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1'
+        const ip = getClientIp(request.headers)
         const { success } = await reviewLimit.limit(`review_${ip}`)
         if (!success) {
           return Response.json(
@@ -100,8 +106,8 @@ export async function POST(request: NextRequest) {
             { status: 429 }
           )
         }
-      } catch {
-        // Fail-open if Redis unavailable
+      } catch (rlError) {
+        reportRateLimitFailOpen('resenas', rlError)
       }
     }
 
@@ -112,8 +118,10 @@ export async function POST(request: NextRequest) {
       return Response.json({ ok: false, error: 'Datos inválidos' }, { status: 400 })
     }
 
-    const supabase = await createServerSupabaseClient()
-    const { error } = await supabase.from('calificaciones').insert(parsed.data)
+    const supabase = createAdminClient()
+    const { error } = await supabase
+      .from('calificaciones')
+      .insert({ ...parsed.data, aprobado: true })
 
     if (error) throw error
 

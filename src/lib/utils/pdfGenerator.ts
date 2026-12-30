@@ -1,6 +1,12 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { BRAND_NAME, WA_NUMBER, formatWhatsAppDisplay } from '@/lib/config/brand'
+import {
+  ADMIN_EMAIL,
+  BRAND_NAME,
+  WA_ENABLED,
+  WA_NUMBER,
+  formatWhatsAppDisplay,
+} from '@/lib/config/brand'
 import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
 
 interface PdfOrderItem {
@@ -57,7 +63,14 @@ export async function generarFacturaPDF(pedido: PdfOrder) {
   doc.setFontSize(10)
   doc.setTextColor(...textColor)
   doc.text('Productos de Limpieza Premium', 140, 32, { align: 'center' })
-  doc.text(`WhatsApp: ${formatWhatsAppDisplay(WA_NUMBER)}`, 140, 40, { align: 'center' })
+  doc.text(
+    WA_ENABLED && WA_NUMBER
+      ? `WhatsApp: ${formatWhatsAppDisplay(WA_NUMBER)}`
+      : `Contacto: ${ADMIN_EMAIL}`,
+    140,
+    40,
+    { align: 'center' }
+  )
 
   doc.setDrawColor(200, 200, 200)
   doc.line(14, 75, 196, 75)

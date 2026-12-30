@@ -25,6 +25,8 @@ import { useCart } from '@/lib/store/cart-store'
 import { useFavorites } from '@/lib/store/favorites-store'
 import {
   LrrButton,
+  LrrLinkButton,
+  LrrCard,
   LrrBadge,
   LrrModal,
   LrrSearchInput,
@@ -33,7 +35,7 @@ import {
   WhatsAppIcon,
   useToast,
 } from '@/components/ui'
-import { buildProductWhatsAppUrl } from '@/lib/config/brand'
+import { WA_ENABLED, buildProductWhatsAppUrl } from '@/lib/config/brand'
 import { fmtCOP } from '@/lib/utils/format'
 import type { ProductoAPI } from '@/lib/store/api-client'
 import styles from './ProductGrid.module.css'
@@ -229,10 +231,12 @@ export default function ProductGrid({ productos }: ProductGridProps) {
     const isJustAdded = justAddedId === p.id
 
     return (
-      <div
+      <LrrCard
         key={p.id}
         id={`producto-${p.id}`}
-        className={`lrr-card lrr-card-interactive ${styles.productCard} ${isOutOfStock ? styles.outOfStockCard : ''}`}
+        interactive
+        padding="0"
+        className={`${styles.productCard} ${isOutOfStock ? styles.outOfStockCard : ''}`}
         style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}
         onClick={() => openProductModal(p)}
         onMouseEnter={() => setHoveredCardId(p.id)}
@@ -374,21 +378,23 @@ export default function ProductGrid({ productos }: ProductGridProps) {
                 </LrrButton>
               )}
 
-              <a
-                href={buildProductWhatsAppUrl(p, qty > 0 ? qty : 1)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.waQuickBtn}
-                title={`Consultar ${p.nombre} por WhatsApp`}
-                aria-label={`Consultar ${p.nombre} por WhatsApp`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <WhatsAppIcon size={16} />
-              </a>
+              {WA_ENABLED && (
+                <a
+                  href={buildProductWhatsAppUrl(p, qty > 0 ? qty : 1)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.waQuickBtn}
+                  title={`Consultar ${p.nombre} por WhatsApp`}
+                  aria-label={`Consultar ${p.nombre} por WhatsApp`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <WhatsAppIcon size={16} />
+                </a>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      </LrrCard>
     )
   }
 
@@ -719,16 +725,17 @@ export default function ProductGrid({ productos }: ProductGridProps) {
                   : `Agregar al carrito · ${fmtCOP(selectedProduct.precio * modalQty)}`}
               </LrrButton>
 
-              <a
-                href={buildProductWhatsAppUrl(selectedProduct, modalQty)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-whatsapp btn-md"
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                <WhatsAppIcon size={17} />
-                Preguntar por WhatsApp
-              </a>
+              {WA_ENABLED && (
+                <LrrLinkButton
+                  href={buildProductWhatsAppUrl(selectedProduct, modalQty)}
+                  external
+                  variant="whatsapp"
+                  fullWidth
+                  leftIcon={<WhatsAppIcon size={17} />}
+                >
+                  Preguntar por WhatsApp
+                </LrrLinkButton>
+              )}
             </div>
 
             {relatedProducts.length > 0 && (

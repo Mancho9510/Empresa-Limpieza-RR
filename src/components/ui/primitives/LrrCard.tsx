@@ -1,14 +1,14 @@
-'use client'
-
 import React from 'react'
 
-export interface LrrCardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface LrrCardProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'div' | 'section' | 'article'
   variant?: 'default' | 'highlight' | 'subtle'
   interactive?: boolean
   padding?: string
 }
 
 export const LrrCard: React.FC<LrrCardProps> = ({
+  as = 'div',
   variant = 'default',
   interactive = false,
   padding = '20px',
@@ -27,8 +27,10 @@ export const LrrCard: React.FC<LrrCardProps> = ({
     .filter(Boolean)
     .join(' ')
 
+  const Component = as
+
   return (
-    <div
+    <Component
       className={classes}
       style={{
         padding,
@@ -38,6 +40,6 @@ export const LrrCard: React.FC<LrrCardProps> = ({
       {...rest}
     >
       {children}
-    </div>
+    </Component>
   )
 }

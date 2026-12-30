@@ -2,7 +2,9 @@ import {
   ADMIN_EMAIL,
   BRAND_NAME,
   PAYMENT_ACCOUNT,
+  PUBLIC_SUPPORT_EMAIL,
   SITE_URL,
+  WA_ENABLED,
   WA_NUMBER,
   buildWhatsAppUrl,
   formatWhatsAppDisplay,
@@ -72,12 +74,15 @@ export function generateClientEmailHtml(pedido: EmailOrderPayload): string {
   })
   const orderId = `LRR-${String(pedido.id || '?').padStart(5, '0')}`
   const pagoLabel = escapeHtml(PAYMENT_METHOD_LABELS[pedido.pago || ''] || pedido.pago || '')
-  const waDisplay = escapeHtml(formatWhatsAppDisplay(WA_NUMBER))
-  const waConfirmUrl = buildWhatsAppUrl(
-    WA_NUMBER,
-    `Hola, mi pedido es ${orderId}, aquí está mi comprobante de pago`
-  )
-  const waHomeUrl = buildWhatsAppUrl(WA_NUMBER)
+  const waDisplay = WA_ENABLED ? escapeHtml(formatWhatsAppDisplay(WA_NUMBER)) : ''
+  const waConfirmUrl = WA_ENABLED
+    ? buildWhatsAppUrl(
+        WA_NUMBER,
+        `Hola, mi pedido es ${orderId}, aquí está mi comprobante de pago`
+      )
+    : ''
+  const waHomeUrl = WA_ENABLED ? buildWhatsAppUrl(WA_NUMBER) : ''
+  const supportEmail = escapeHtml(PUBLIC_SUPPORT_EMAIL)
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -91,7 +96,7 @@ export function generateClientEmailHtml(pedido: EmailOrderPayload): string {
 
     <div style="padding:28px 28px 0;">
       <p style="font-size:17px;color:#0f172a;margin:0 0 6px;">Hola <strong>${escapeHtml(pedido.nombre)}</strong>,</p>
-      <p style="color:#475569;line-height:1.6;margin:0 0 20px;">Hemos recibido tu pedido exitosamente. Te contactaremos pronto por WhatsApp para coordinar la entrega.</p>
+      <p style="color:#475569;line-height:1.6;margin:0 0 20px;">Hemos recibido tu pedido exitosamente. ${WA_ENABLED ? 'Te contactaremos pronto por WhatsApp para coordinar la entrega.' : 'Te contactaremos pronto por correo para coordinar la entrega.'}</p>
 
       <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:24px;border-left:4px solid #0D9488;">
         <p style="margin:4px 0;color:#475569;font-size:14px;"><strong style="color:#0f172a;">N° Orden:</strong> ${escapeHtml(orderId)}</p>
@@ -124,13 +129,13 @@ export function generateClientEmailHtml(pedido: EmailOrderPayload): string {
       <div style="background:#fef9e7;border:1px dashed #f59e0b;border-radius:10px;padding:16px;margin-bottom:24px;">
         <p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#92400e;">Recuerda realizar tu pago</p>
         <p style="margin:0;font-size:14px;color:#b45309;">Nequi / Daviplata / Bre-B: <strong>${escapeHtml(PAYMENT_ACCOUNT)}</strong></p>
-        <p style="margin:6px 0 0;font-size:12px;color:#b45309;">Envía el comprobante por WhatsApp al: <strong>${waDisplay}</strong></p>
+        <p style="margin:6px 0 0;font-size:12px;color:#b45309;">${WA_ENABLED ? `Envía el comprobante por WhatsApp al: <strong>${waDisplay}</strong>` : `Envía el comprobante al correo: <strong>${supportEmail}</strong>`}</p>
       </div>` : ''}
 
       <div style="text-align:center;margin-bottom:28px;">
-        <a href="${escapeHtml(waConfirmUrl)}"
+        <a href="${escapeHtml(WA_ENABLED ? waConfirmUrl : `${SITE_URL}/pedidos`)}"
            style="background:#0D9488;color:#fff;text-decoration:none;padding:14px 28px;border-radius:50px;font-weight:700;font-size:15px;display:inline-block;">
-          Confirmar por WhatsApp
+          ${WA_ENABLED ? 'Confirmar por WhatsApp' : 'Rastrear mi pedido'}
         </a>
       </div>
     </div>
@@ -138,8 +143,7 @@ export function generateClientEmailHtml(pedido: EmailOrderPayload): string {
     <div style="background:#f8fafc;padding:20px;text-align:center;border-top:1px solid #e2e8f0;">
       <p style="margin:0;color:#64748b;font-size:13px;line-height:1.6;">
         <strong>${escapeHtml(BRAND_NAME)}</strong> — Productos de Aseo Premium<br>
-        WhatsApp: <a href="${escapeHtml(waHomeUrl)}" style="color:#0F766E;">${waDisplay}</a> |
-        <a href="mailto:${escapeHtml(ADMIN_EMAIL)}" style="color:#0F766E;">${escapeHtml(ADMIN_EMAIL)}</a>
+        ${WA_ENABLED ? `WhatsApp: <a href="${escapeHtml(waHomeUrl)}" style="color:#0F766E;">${waDisplay}</a> | ` : ''}<a href="mailto:${escapeHtml(ADMIN_EMAIL)}" style="color:#0F766E;">${escapeHtml(ADMIN_EMAIL)}</a>
       </p>
     </div>
   </div>

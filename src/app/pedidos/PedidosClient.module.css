@@ -47,8 +47,13 @@
 /* ── Search Form ── */
 .searchForm {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-md);
   margin-bottom: var(--space-2xl);
+}
+
+.searchForm input {
+  flex: 1 1 210px;
 }
 
 .searchInput {

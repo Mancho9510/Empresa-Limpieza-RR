@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Clock, MapPin, Truck } from 'lucide-react'
+import { Clock, Mail, MapPin, Truck } from 'lucide-react'
 import {
   BRAND_NAME,
+  PUBLIC_SUPPORT_EMAIL,
+  WA_ENABLED,
   WA_NUMBER,
   buildWhatsAppUrl,
   formatWhatsAppDisplay,
 } from '@/lib/config/brand'
+import { LrrLinkButton, WhatsAppIcon } from '@/components/ui'
 import styles from './Footer.module.css'
-import WhatsAppIcon from './WhatsAppIcon'
 
 export default function Footer() {
   const year = new Date().getFullYear()
@@ -34,15 +36,28 @@ export default function Footer() {
             <p className={styles.tagline}>
               Productos de aseo premium para tu hogar y negocio. Calidad profesional, precios accesibles.
             </p>
-            <a
-              href={buildWhatsAppUrl(WA_NUMBER)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-whatsapp btn-sm"
-              style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
-            >
-              <WhatsAppIcon size={16} /> Pedir por WhatsApp
-            </a>
+            {WA_ENABLED ? (
+              <LrrLinkButton
+                href={buildWhatsAppUrl(WA_NUMBER)}
+                external
+                variant="whatsapp"
+                size="sm"
+                leftIcon={<WhatsAppIcon size={16} />}
+                style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
+              >
+                Pedir por WhatsApp
+              </LrrLinkButton>
+            ) : (
+              <LrrLinkButton
+                href={`mailto:${PUBLIC_SUPPORT_EMAIL}`}
+                variant="primary"
+                size="sm"
+                leftIcon={<Mail size={16} />}
+                style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
+              >
+                Contactar por correo
+              </LrrLinkButton>
+            )}
           </div>
 
           <div className={styles.col}>
@@ -64,15 +79,25 @@ export default function Footer() {
 
           <div className={styles.col}>
             <h3 className={styles.colTitle}>Contacto</h3>
-            <a
-              href={buildWhatsAppUrl(WA_NUMBER)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${styles.footerLink} ${styles.waLink}`}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <WhatsAppIcon size={14} /> {formatWhatsAppDisplay(WA_NUMBER)}
-            </a>
+            {WA_ENABLED ? (
+              <a
+                href={buildWhatsAppUrl(WA_NUMBER)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${styles.footerLink} ${styles.waLink}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <WhatsAppIcon size={14} /> {formatWhatsAppDisplay(WA_NUMBER)}
+              </a>
+            ) : (
+              <a
+                href={`mailto:${PUBLIC_SUPPORT_EMAIL}`}
+                className={styles.footerLink}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Mail size={14} /> {PUBLIC_SUPPORT_EMAIL}
+              </a>
+            )}
             <span className={styles.footerLink} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Clock size={14} /> Lun–Sáb · 8 am – 6 pm
             </span>

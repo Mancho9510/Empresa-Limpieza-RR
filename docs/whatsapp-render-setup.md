@@ -48,6 +48,8 @@
 | `DEL_INSTANCE` | `false` |
 | `CONFIG_SESSION_PHONE_CLIENT` | `Limpieza RR` |
 | `CONFIG_SESSION_PHONE_NAME` | `Chrome` |
+| `CONFIG_SESSION_PHONE_VERSION` | `2.3000.1028450369` *(evita que WhatsApp bloquee el QR en v2.3.x)* |
+| `NODE_OPTIONS` | `--network-family-autoselection-attempt-timeout=1000` *(estabiliza conexión IPv4 en Render)* |
 | `QRCODE_LIMIT` | `30` |
 | `CACHE_LOCAL_ENABLED` | `true` |
 | `CACHE_REDIS_ENABLED` | `false` |
