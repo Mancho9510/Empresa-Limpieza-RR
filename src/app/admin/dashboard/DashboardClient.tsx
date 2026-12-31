@@ -37,6 +37,7 @@ import {
 } from '@/lib/store/api-client'
 import {
   LrrButton,
+  LrrLinkButton,
   LrrCard,
   LrrBadge,
   LrrSectionHeader,
@@ -146,9 +147,9 @@ export default function DashboardClient() {
           icon={<LayoutDashboard size={20} />}
           actions={
             <div className="actions-grid-mobile">
-              <Link href="/admin/pedidos?pos=1" className="btn btn-primary btn-sm">
-                <Plus size={15} /> Nuevo Pedido (POS)
-              </Link>
+              <LrrLinkButton href="/admin/pedidos?pos=1" size="sm" leftIcon={<Plus size={15} />}>
+                Nuevo Pedido (POS)
+              </LrrLinkButton>
               <LrrButton
                 variant="secondary"
                 size="sm"
@@ -233,24 +234,25 @@ export default function DashboardClient() {
                               >
                                 Validar Pago
                               </LrrButton>
-                              <a
+                              <LrrLinkButton
                                 href={buildWhatsAppUrl(p.telefono, waText)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-whatsapp btn-sm"
+                                external
+                                variant="whatsapp"
+                                size="sm"
                                 title="Solicitar comprobante por WhatsApp"
+                                leftIcon={<WhatsAppIcon size={14} />}
                               >
-                                <WhatsAppIcon size={14} />
                                 WhatsApp
-                              </a>
-                              <Link
+                              </LrrLinkButton>
+                              <LrrLinkButton
                                 href={`/admin/pedidos?q=${encodeURIComponent(p.telefono)}`}
-                                className="btn btn-secondary btn-sm"
+                                variant="secondary"
+                                size="sm"
                                 title="Ver pedido"
+                                leftIcon={<ExternalLink size={13} />}
                               >
-                                <ExternalLink size={13} />
                                 Ver
-                              </Link>
+                              </LrrLinkButton>
                             </div>
                           </div>
                         )
@@ -270,9 +272,9 @@ export default function DashboardClient() {
                   </div>
 
                   <div className={styles.quickStack}>
-                    <Link href="/admin/pedidos?pos=1" className="btn btn-primary btn-lg" style={{ width: '100%' }}>
-                      <Plus size={18} /> Nuevo Pedido (POS)
-                    </Link>
+                    <LrrLinkButton href="/admin/pedidos?pos=1" size="lg" fullWidth leftIcon={<Plus size={18} />}>
+                      Nuevo Pedido (POS)
+                    </LrrLinkButton>
 
                     <div className={styles.quickTiles}>
                       <Link href="/admin/pedidos" className={styles.quickTile}>

@@ -29,6 +29,7 @@ import {
   LrrSelect,
   LrrNumberInput,
   LrrEmptyState,
+  LrrTable,
   useToast,
 } from '@/components/ui'
 import { fmtCOP } from '@/lib/utils/format'
@@ -229,9 +230,10 @@ export default function AdminRentabilidadClient() {
               const projectedProfit = suggestedPrice - simCostoEdit
 
               return (
-                <div
-                  className="lrr-card lrr-card-subtle"
-                  style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+                <LrrCard
+                  variant="subtle"
+                  padding="16px"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                 >
                   <div
                     style={{
@@ -337,7 +339,7 @@ export default function AdminRentabilidadClient() {
                       Aplicar Ajustes
                     </LrrButton>
                   </div>
-                </div>
+                </LrrCard>
               )
             })()}
           </div>
@@ -419,8 +421,11 @@ export default function AdminRentabilidadClient() {
                 description="Prueba seleccionando otro mes o limpiando los filtros."
               />
             ) : (
-              <div className={styles.tableWrapper}>
-                <table className={styles.table}>
+              <LrrTable
+                containerClassName={styles.tableWrapper}
+                tableClassName={styles.table}
+                style={{ boxShadow: 'none' }}
+              >
                   <thead>
                     <tr>
                       <th>Producto</th>
@@ -521,8 +526,7 @@ export default function AdminRentabilidadClient() {
                       )
                     })}
                   </tbody>
-                </table>
-              </div>
+              </LrrTable>
             )}
           </LrrCard>
         </div>

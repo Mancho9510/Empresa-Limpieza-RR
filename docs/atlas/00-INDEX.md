@@ -2,7 +2,7 @@
 titulo: "Atlas — Limpieza RR v2"
 proyecto_id: limpieza-rr-v2
 tipo_proyecto: web-next
-actualizado: 2026-12-23
+actualizado: 2026-12-30
 tags:
   - atlas/index
 ---
@@ -10,10 +10,10 @@ tags:
 # Atlas — Limpieza RR v2
 
 > [!info] Radiografía rápida del proyecto (auditada en código)
-> - **Stack:** Next.js 16.2, React 19.2, TypeScript, Tailwind CSS v4, Supabase (SSR + `pg`), Upstash Redis & Ratelimit, Resend, **Sentry**, Vercel Speed Insights, PWA (`sw.js`), jsPDF, Recharts, Zod.
-> - **Tamaño real:** 163 archivos en `src/`, 24 API Route Handlers, 5 migraciones SQL (`001`–`004`).
-> - **Observabilidad:** Sentry activo (`instrumentation.ts` / `instrumentation-client.ts` + túnel `/monitoring`).
-> - **Alertas clave:** Git activo en rama `main` (`Mancho9510/Empresa-Limpieza-RR.git`); alerta principal: sin suite de tests automatizados.
+> - **Stack:** Next.js 16.5.3, React 19.2, TypeScript, Tailwind CSS v4, Supabase (SSR + `pg` + RLS hardening `005`), Upstash Redis & Ratelimit, Resend, **Sentry**, Vercel Speed Insights, PWA (`sw.js`), Vitest, `DESIGN.md` + primitivos `Lrr*`.
+> - **Tamaño real:** 25 API Route Handlers (incluye `/api/health`), 5 migraciones SQL (`001`–`005`) + `supabase/seed.sql`, 4 suites / 25 tests automatizados (`npm test`).
+> - **Observabilidad:** Sentry activo (`instrumentation.ts` / `instrumentation-client.ts` + túnel `/monitoring`), `GET /api/health` y alertas `[ratelimit] fail-open`.
+> - **Estado actual:** 0 hallazgos de código abiertos (`ERR-001`, `ERR-002`, `AUX-001`, `ATEC-001`, `ATEC-002`, `ATEC-003`, `AGES-001`, `AGES-002` resueltos). Solo 3 pendientes de gestión externa (`AGES-003` env vars Vercel, `AGES-004` nueva línea WhatsApp Meta API, `AGES-005` accesos multi-cuenta).
 
 ## Navegación principal
 - 🎨 [[01-MAPA-SISTEMA.canvas|Mapa Visual del Sistema (Canvas)]]

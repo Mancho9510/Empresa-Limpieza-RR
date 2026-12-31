@@ -53,8 +53,11 @@ export default function PWAInstallPrompt() {
       // ignore
     }
 
+    let cancelled = false
     const det = detectDevice()
-    setDevice(det)
+    Promise.resolve().then(() => {
+      if (!cancelled) setDevice(det)
+    })
 
     // Listen for browser's native install prompt (Chrome/Edge/Android)
     const handler = (e: Event) => {
@@ -70,6 +73,7 @@ export default function PWAInstallPrompt() {
     if (det === 'ios') {
       const timer = setTimeout(() => setVisible(true), 2500)
       return () => {
+        cancelled = true
         window.removeEventListener('beforeinstallprompt', handler)
         clearTimeout(timer)
       }
@@ -80,12 +84,14 @@ export default function PWAInstallPrompt() {
     if (det === 'desktop') {
       const timer = setTimeout(() => setVisible(true), 3000)
       return () => {
+        cancelled = true
         window.removeEventListener('beforeinstallprompt', handler)
         clearTimeout(timer)
       }
     }
 
     return () => {
+      cancelled = true
       window.removeEventListener('beforeinstallprompt', handler)
     }
   }, [])

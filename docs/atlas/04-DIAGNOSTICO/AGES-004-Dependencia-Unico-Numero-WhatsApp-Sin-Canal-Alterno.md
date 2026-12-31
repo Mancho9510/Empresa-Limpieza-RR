@@ -35,3 +35,8 @@ tags:
 
 ## Criterio de verificación
 - La tienda mantiene al menos un canal de soporte/confirmación operativo sin depender exclusivamente de una línea personal en Evolution API.
+
+## Avance (2026-12-30)
+- Implementada bandera `NEXT_PUBLIC_WA_ENABLED` en `src/lib/config/brand.ts` (en `false` en `.env.local` y `.env.example`) y eliminado el fallback hardcodeado del número antiguo.
+- Cuando `WA_ENABLED === false`, el storefront, `checkout/success`, `Footer`, `Contact`, `error`, `not-found`, correos (`InvoiceEmail.ts`) y recibos PDF (`pdfGenerator.ts`) ocultan automáticamente WhatsApp empresarial y muestran soporte por correo (`PUBLIC_SUPPORT_EMAIL`) y `/pedidos`.
+- Permanece `estado: detectado` hasta adquirir la línea empresarial y activar Meta Cloud API.

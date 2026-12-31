@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle } from 'lucide-react'
 import { postLogin } from '@/lib/store/api-client'
-import { LrrButton, LrrTextInput } from '@/components/ui'
+import { LrrAlert, LrrButton, LrrCard, LrrTextInput } from '@/components/ui'
 import { BRAND_NAME } from '@/lib/config/brand'
 import styles from './login.module.css'
 
@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className={styles.page}>
-      <div className={`lrr-card ${styles.card}`}>
+      <LrrCard className={styles.card} padding="0">
         <div className={styles.logo}>
           <div
             style={{
@@ -88,9 +88,9 @@ export default function AdminLoginPage() {
           />
 
           {error && (
-            <div className={styles.error} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-              <AlertCircle size={15} /> {error}
-            </div>
+            <LrrAlert variant="danger" icon={<AlertCircle size={15} />} style={{ justifyContent: 'center' }}>
+              {error}
+            </LrrAlert>
           )}
 
           <LrrButton
@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
             <ArrowLeft size={14} /> Volver a la tienda
           </Link>
         </p>
-      </div>
+      </LrrCard>
     </div>
   )
 }

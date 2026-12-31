@@ -18,6 +18,7 @@ import {
   LrrTextInput,
   LrrSelect,
   LrrEmptyState,
+  LrrTable,
   useToast,
 } from '@/components/ui'
 import styles from './usuarios.module.css'
@@ -156,8 +157,7 @@ export default function UsuariosClient({ currentUserId }: { currentUserId: strin
           description="Crea un administrador para delegar la gestión diaria."
         />
       ) : (
-        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
-          <table className={styles.table}>
+        <LrrTable containerClassName={styles.tableWrapper} tableClassName={styles.table}>
             <thead>
               <tr>
                 <th>Correo electrónico</th>
@@ -207,8 +207,7 @@ export default function UsuariosClient({ currentUserId }: { currentUserId: strin
                 )
               })}
             </tbody>
-          </table>
-        </div>
+        </LrrTable>
       )}
 
       <LrrModal

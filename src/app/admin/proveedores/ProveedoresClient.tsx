@@ -13,6 +13,7 @@ import {
   LrrTextArea,
   LrrSelect,
   LrrEmptyState,
+  LrrTable,
   useToast,
 } from '@/components/ui'
 import { buildWhatsAppUrl } from '@/lib/config/brand'
@@ -132,8 +133,7 @@ export default function AdminProveedoresClient() {
           }
         />
       ) : (
-        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
-          <table className={styles.table}>
+        <LrrTable containerClassName={styles.tableWrapper} tableClassName={styles.table}>
             <thead>
               <tr>
                 <th>Empresa / Marca</th>
@@ -188,8 +188,7 @@ export default function AdminProveedoresClient() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </LrrTable>
       )}
 
       <LrrModal

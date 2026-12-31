@@ -20,8 +20,11 @@ import {
 import { fetchPedidos, postAccionPedido, type PedidoAPI } from '@/lib/store/api-client'
 import {
   LrrButton,
+  LrrLinkButton,
   LrrCard,
   LrrBadge,
+  LrrList,
+  LrrListItem,
   LrrSearchInput,
   LrrSectionHeader,
   LrrTabs,
@@ -288,7 +291,7 @@ export default function AdminPedidosClient({
                     <p className={styles.kanbanEmpty}>Sin pedidos</p>
                   ) : (
                     colPedidos.map((p) => (
-                      <div key={p.id} className={`lrr-card ${styles.kanbanCard}`}>
+                      <LrrCard key={p.id} className={styles.kanbanCard} padding="0">
                         <div className={styles.kanbanCardTop}>
                           <strong className="tabular-nums">
                             #{String(p.id).padStart(5, '0')} · {p.nombre}
@@ -328,17 +331,16 @@ export default function AdminPedidosClient({
                               {nextStep.label}
                             </LrrButton>
                           )}
-                          <a
+                          <LrrLinkButton
                             href={buildWhatsAppUrl(p.telefono, buildOrderNotifyMessage(p))}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-whatsapp btn-sm"
+                            external
+                            variant="whatsapp"
+                            size="sm"
                             title="Notificar por WhatsApp"
-                          >
-                            <WhatsAppIcon size={13} />
-                          </a>
+                            leftIcon={<WhatsAppIcon size={13} />}
+                          />
                         </div>
-                      </div>
+                      </LrrCard>
                     ))
                   )}
                 </div>
@@ -426,18 +428,18 @@ export default function AdminPedidosClient({
 
                   <div className={styles.itemsCol}>
                     <strong>Productos</strong>
-                    <ul className={styles.prodList}>
+                    <LrrList variant="compact" className={styles.prodList}>
                       {p.productos_json && p.productos_json.length > 0 ? (
                         p.productos_json.map((item, idx) => (
-                          <li key={`${item.id}-${idx}`} className="tabular-nums">
+                          <LrrListItem key={`${item.id}-${idx}`} className="tabular-nums">
                             {item.qty}× {item.nombre}{' '}
                             <span style={{ color: 'var(--text-tertiary)' }}>({fmtCOP(item.precio)})</span>
-                          </li>
+                          </LrrListItem>
                         ))
                       ) : (
-                        <li>{p.productos}</li>
+                        <LrrListItem>{p.productos}</LrrListItem>
                       )}
-                    </ul>
+                    </LrrList>
                     <div className={styles.totalRow}>
                       <span>Total</span>
                       <span className="tabular-nums">{fmtCOP(p.total)}</span>
@@ -457,15 +459,15 @@ export default function AdminPedidosClient({
                     </LrrButton>
                   )}
 
-                  <a
+                  <LrrLinkButton
                     href={buildWhatsAppUrl(p.telefono, buildOrderNotifyMessage(p))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-whatsapp btn-sm"
+                    external
+                    variant="whatsapp"
+                    size="sm"
+                    leftIcon={<WhatsAppIcon size={14} />}
                   >
-                    <WhatsAppIcon size={14} />
                     Notificar WhatsApp
-                  </a>
+                  </LrrLinkButton>
 
                   <LrrButton
                     variant="secondary"

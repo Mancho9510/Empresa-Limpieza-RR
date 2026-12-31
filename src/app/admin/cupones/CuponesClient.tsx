@@ -22,6 +22,7 @@ import {
   LrrSelect,
   LrrSwitch,
   LrrEmptyState,
+  LrrTable,
   useToast,
 } from '@/components/ui'
 import { fmtCOP, fmtDateCO } from '@/lib/utils/format'
@@ -223,8 +224,7 @@ export default function CuponesClient({ role }: { role: string }) {
           }
         />
       ) : (
-        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
-          <table className={styles.table}>
+        <LrrTable containerClassName={styles.tableWrapper} tableClassName={styles.table}>
             <thead>
               <tr>
                 <th>Código</th>
@@ -296,8 +296,7 @@ export default function CuponesClient({ role }: { role: string }) {
                 )
               })}
             </tbody>
-          </table>
-        </div>
+        </LrrTable>
       )}
 
       <LrrModal

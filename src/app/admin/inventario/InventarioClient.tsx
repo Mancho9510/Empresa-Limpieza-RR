@@ -21,6 +21,7 @@ import {
   LrrSectionHeader,
   LrrSelect,
   LrrEmptyState,
+  LrrTable,
   useToast,
 } from '@/components/ui'
 import styles from './inventario.module.css'
@@ -272,8 +273,7 @@ export default function AdminInventarioClient({
           description="Ajusta la búsqueda o los filtros para ver otros productos."
         />
       ) : (
-        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
-          <table className={styles.table}>
+        <LrrTable containerClassName={styles.tableWrapper} tableClassName={styles.table}>
             <thead>
               <tr>
                 <th>Producto</th>
@@ -446,8 +446,7 @@ export default function AdminInventarioClient({
                 )
               })}
             </tbody>
-          </table>
-        </div>
+        </LrrTable>
       )}
 
       <ProductoModal

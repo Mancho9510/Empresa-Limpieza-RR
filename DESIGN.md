@@ -42,9 +42,11 @@ Sistema de diseño oficial del proyecto (**VoltAgent/awesome-design-md**). Fuent
 - **Grid de catálogo:** `.grid-products` (`minmax(260px, 1fr)` en desktop, `minmax(162px, 1fr)` en `<= 640px`).
 - **Ergonomía táctil:** `.btn` con `min-height: 44px` (`48px` `.btn-lg`, `38px` `.btn-sm`). Inputs, selects y textareas usan `font-size: 16px` en `<= 768px` para evitar zoom automático en iOS Safari.
 - **Radios:** `--radius-sm` (8px), `--radius-md` (12px), `--radius-lg` (18px), `--radius-xl` (24px), `--radius-pill` (9999px).
-- **Primitivos reutilizables (`src/components/ui/primitives/`):**
-  - `LrrBadge`, `LrrButton`, `LrrCard`, `LrrConfirmModal`, `LrrEmptyState`, `LrrModal`, `LrrNumberInput`, `LrrSearchInput`, `LrrSectionHeader`, `LrrStatCard`, `LrrSwitch`, `LrrTabs`, `LrrTextInput` / `LrrTextArea`.
-  - Selector portal con búsqueda: `src/components/ui/LrrSelect.tsx`.
+- **Primitivos reutilizables (`src/components/ui/primitives/` — fuente única exportada desde `src/components/ui/index.ts`):**
+  - **Acciones:** `LrrButton`, `LrrLinkButton` (enlaces internos/externos con paridad exacta de variantes), `LrrIconButton` (botones compactos/circulares con `label` accesible).
+  - **Superficies y Feedback:** `LrrCard` (compatible Server/Client, prop `as`), `LrrStatCard`, `LrrBadge`, `LrrAlert` (`info`/`warning`/`success`/`danger`), `LrrEmptyState`, `LrrSkeleton`.
+  - **Datos y Colecciones:** `LrrList` / `LrrListItem` (listas estructuradas con `.tabular-nums`), `LrrTable` (contenedor glassmórfico con scroll horizontal para tablas `/admin/*`).
+  - **Controles y Navegación:** `LrrSearchInput`, `LrrTextInput` / `LrrTextArea`, `LrrNumberInput`, `LrrSwitch`, `LrrTabs`, `LrrSectionHeader`, `LrrModal`, `LrrConfirmModal` y `LrrSelect` (`src/components/ui/LrrSelect.tsx`).
 - **Accesibilidad:** `:focus-visible` con anillo `2px solid var(--color-primary)`, utilidad `.sr-only`, y bloque `@media (prefers-reduced-motion: reduce)`.
 
 ## 5. Do's & Don'ts

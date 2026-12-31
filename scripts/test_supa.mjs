@@ -19,6 +19,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function run() {
   const { data, error } = await supabase.from('productos').select('id, nombre, costo, categoria, precio').limit(5);
+  if (error) {
+    console.error(error);
+    process.exit(1);
+  }
   console.log(data);
 }
 run();

@@ -27,9 +27,12 @@ tags:
 - `GET /api/health` (local): `{"ok":true,"status":"ok","checks":{"ratelimit":{"configured":true,"requiredInProduction":true},"supabase":{"configured":true},"sentry":{"configured":false}}}`
 - `src/lib/whatsapp/webhook-auth.ts`: retorna `{ authorized: false, status: 503 }` cuando `isProduction === true` y faltan ambos secretos.
 
-## Solución propuesta
-1. Confirmar en Vercel (Production) que `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` estén configuradas.
-2. Configurar `WHATSAPP_WEBHOOK_SECRET` (en Vercel y/o `/admin/whatsapp`) y/o `META_APP_SECRET` según el proveedor activo.
+## Solución propuesta (checklist Vercel Production)
+1. **WhatsApp en pausa (inmediato):** `NEXT_PUBLIC_WA_ENABLED=false` y vaciar `NEXT_PUBLIC_WA_NUMBER` para evitar mostrar/enlazar el número perdido.
+2. **Observabilidad y Rate Limit:** confirmar `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`.
+3. **Tienda, pagos y correos:** configurar `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_PAYMENT_ACCOUNT`, `ADMIN_EMAIL` y `RESEND_FROM_EMAIL` (dominio verificado en Resend para salir de `onboarding@resend.dev`).
+4. **Webhook WhatsApp (al activar Meta Cloud API):** configurar `WHATSAPP_WEBHOOK_SECRET` (en Vercel y/o `/admin/whatsapp`) y/o `META_APP_SECRET` (el webhook opera *fail-closed* `503` si faltan ambos).
+5. **Limpieza opcional de legacy:** confirmar que nada externo use `APPS_SCRIPT_URL` ni `ADMIN_KEY` antes de retirarlas.
 
 ## Criterio de verificación
 - `GET /api/health` en producción devuelve `status: "ok"`, `ratelimit.configured: true` y `sentry.configured: true`.

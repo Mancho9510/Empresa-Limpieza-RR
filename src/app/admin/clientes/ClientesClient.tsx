@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import Link from 'next/link'
 import {
   Users,
   Crown,
@@ -22,6 +21,7 @@ import {
 } from '@/lib/store/api-client'
 import {
   LrrButton,
+  LrrLinkButton,
   LrrBadge,
   LrrStatCard,
   LrrSearchInput,
@@ -31,6 +31,7 @@ import {
   LrrTextInput,
   LrrTextArea,
   LrrEmptyState,
+  LrrTable,
   WhatsAppIcon,
   useToast,
 } from '@/components/ui'
@@ -229,8 +230,7 @@ export default function AdminClientesClient({
           description="Prueba ajustando la búsqueda o el filtro de segmento."
         />
       ) : (
-        <div className={`lrr-card ${styles.tableWrapper}`} style={{ padding: 0 }}>
-          <table className={styles.table}>
+        <LrrTable containerClassName={styles.tableWrapper} tableClassName={styles.table}>
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -292,8 +292,7 @@ export default function AdminClientesClient({
                 )
               })}
             </tbody>
-          </table>
-        </div>
+        </LrrTable>
       )}
 
       {/* Modal Ficha Detallada de Cliente */}
@@ -309,21 +308,24 @@ export default function AdminClientesClient({
         footer={
           selectedClient && (
             <>
-              <a
+              <LrrLinkButton
                 href={buildWhatsAppUrl(selectedClient.telefono)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-whatsapp btn-sm"
+                external
+                variant="whatsapp"
+                size="sm"
+                leftIcon={<WhatsAppIcon size={15} />}
                 style={{ marginRight: 'auto' }}
               >
-                <WhatsAppIcon size={15} /> Escribir por WhatsApp
-              </a>
-              <Link
+                Escribir por WhatsApp
+              </LrrLinkButton>
+              <LrrLinkButton
                 href={`/admin/pedidos?pos=1&cliente=${encodeURIComponent(selectedClient.telefono)}`}
-                className="btn btn-secondary btn-sm"
+                variant="secondary"
+                size="sm"
+                leftIcon={<Plus size={14} />}
               >
-                <Plus size={14} /> Nuevo pedido POS
-              </Link>
+                Nuevo pedido POS
+              </LrrLinkButton>
               <LrrButton
                 type="submit"
                 form="cliente-ficha-form"
